@@ -652,3 +652,8 @@ Trouvé par la recette de l'atelier 1, saisie au clavier dans le paquet (`outils
 - **67 failles connues dans les bibliothèques de Pharo, acceptées jusqu'au 31/03/2027**, raison par bibliothèque dans `outils/dependances.json`. En résumé : l'application ne leur confie aucun contenu venant d'une étude ou d'un import. Pharo a déjà mis ces bibliothèques à jour, mais pas encore publié.
 - **Ce qui arrête quoi** : un test en échec ou un inventaire faux arrête toute poussée ; une faille non triée, seulement une version et le contrôle du lundi.
 - **Pas de recette au clavier dans le pipeline**, ni de publication automatique : l'étiquette `v…` crée un brouillon, une personne le publie.
+
+## T77 – Dépôt public au format Git SHA-1 (28/12/2026)
+
+- **SHA-1, pas SHA-256** : la bibliothèque Git de Pharo (libgit2 1.4) ne lit pas les dépôts au format SHA-256. Un premier dépôt public, créé dans ce format, ne se chargeait pas depuis Pharo ; il a été recréé. Le format d'un dépôt existant ne se change pas.
+- **Vérifié depuis le dépôt public** : `github://DEPOT:main/src` charge l'application dans une image neuve. L'adresse exacte est dans le `README.md`.

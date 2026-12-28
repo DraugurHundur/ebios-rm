@@ -81,7 +81,7 @@ Enregistrez l'image pour ne pas recharger le code la fois suivante. **Fermez d'a
 
 ### Charger sans cloner
 
-Remplacez l'étape 1 et l'adresse par `repository: 'github://DraugurHundur/ebios-rm:main/src'`. Cette voie n'a pas encore été essayée.
+Remplacez l'étape 1 et l'adresse par `repository: 'github://DraugurHundur/ebios-rm:main/src'`. Pharo essaie d'abord SSH : sans clé, il affiche « authentication error », puis passe de lui-même en HTTPS.
 
 ## Auteurs
 
