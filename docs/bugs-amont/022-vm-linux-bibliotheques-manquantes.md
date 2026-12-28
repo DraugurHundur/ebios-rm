@@ -3,6 +3,7 @@
 - **État** : projet, rien n'a été envoyé. À l'utilisateur de décider.
 - **Projet visé** : pharo-project/pharo-vm, branche `pharo-12`, après la fusion de la demande n° 1244 (22/12/2026).
 - **Doublons** : le 24/12/2026, recherches « libpcre » (0 résultat) et « fontconfig expat » (0), et titres des 15 tickets ouverts depuis le 15/12.
+- **Depuis** : le ticket n° 1260, ouvert le 26/12/2026 par une autre personne, signale le point 1 (`libpcre.so.3`). Relevé le 28/12/2026 : à déposer plutôt **en commentaire de ce ticket**, pour ajouter Expat (point 2), l'essai sous Debian 13 avec la machine virtuelle déjà construite, et la correction proposée.
 - **Contournement** : aucun nécessaire, l'application reste sur la v12.0.8-beta, qui n'a pas ce défaut.
 - **Trouvé** : préparation de J59, en cherchant si les bibliothèques en retard étaient déjà mises à jour. **Reproduit** dans une image Pharo 14 neuve, sous Debian 13.
 - **À signaler vite** : la version corrigée n'est pas encore publiée ; le défaut peut être évité avant.
