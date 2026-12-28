@@ -1,0 +1,7 @@
+# Les actions GitHub sont figées par leur empreinte ; Dependabot propose les nouvelles.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

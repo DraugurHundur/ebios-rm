@@ -1,0 +1,4 @@
+# Mêmes octets sous Linux et sous Windows : sans cela, Git pour Windows convertit les fins de ligne (J59).
+* text=auto eol=lf
+*.pdf binary
+licences/win-iconv.txt -text

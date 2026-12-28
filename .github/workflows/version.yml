@@ -1,0 +1,33 @@
+# À chaque étiquette de version, par exemple v1.0.3 (J59) : paquets, sommes SHA-256 et brouillon de publication.
+# Rien n'est publié sans une personne : le brouillon se relit et se publie sur GitHub.
+name: Version
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  paquets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write # créer le brouillon
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Outils
+        run: sudo apt-get update -q && sudo apt-get install -q -y pandoc zip unzip
+      - name: Failles connues non triées
+        run: python3 -I outils/verifier-dependances.py failles
+      - name: Image, tests et paquets
+        run: outils/verifier-conformite.sh && outils/preparer.sh && outils/tester.sh && outils/essai-format.sh && outils/paquet.sh
+      - name: Brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETIQUETTE: ${{ github.ref_name }}
+        run: |
+          cd build/paquets
+          [ -f "ebiosrm-${ETIQUETTE#v}-linux-x86_64.tar.gz" ] || { echo "L'étiquette $ETIQUETTE ne correspond pas à la version du code"; ls; exit 1; }
+          gh release create "$ETIQUETTE" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "EBIOS RM ${ETIQUETTE#v}" \
+            --notes "Paquets Linux et Windows. Sommes SHA-256 dans SHA256SUMS." ./*.tar.gz ./*.zip SHA256SUMS
