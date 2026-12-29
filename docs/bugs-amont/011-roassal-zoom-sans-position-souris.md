@@ -1,5 +1,7 @@
 # 011 – Roassal : le zoom à la molette échoue tant que la position de la souris n'est pas connue
 
+- **Revue du 28/12/2026** : **Toujours pertinent.** Reproduit le 28/12/2026 dans trois images neuves : Pharo 14 builds 803 et 830, Pharo 15 build 367.
+- **Pour reproduire** : [011/reproduire.st](011/reproduire.st).
 - **État** : projet, rien n'a été envoyé. À l'utilisateur de décider.
 - **Projet visé** : pharo-graphics/Roassal (interaction `RSZoomableCanvasInteraction`).
 - **Doublons** : recherche du 15/12/2026 dans pharo-graphics/Roassal (« lastMousePosition zoom », « zoom wheel nil », « RSZoomableCanvasInteraction ») : aucun.
@@ -11,7 +13,7 @@
 
 **Title**: Mouse-wheel zoom fails with « receiver of "-" is nil » when the last mouse position is unknown
 
-Environment: Pharo 14 build 803 with the Roassal shipped in the image; Windows 10 and Linux.
+Environment: Pharo 14 builds 803 and 830, Pharo 15 build 367, with the Roassal shipped in the image; Windows 10 and Linux.
 
 `RSZoomableCanvasInteraction` zooms around `aCanvas lastMousePosition`. That position is recorded only by `RSAthensMorph>>handleMouseOver:`, and only when the morph's window is `SystemWindow topWindow`. When it was never recorded, `RSMorphicHost>>lastMousePosition` computes `nil - morph bounds origin` and every wheel event raises an error. We met it in a full-screen application under Windows, where the canvas window was never the top window.
 

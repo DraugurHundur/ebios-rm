@@ -1,5 +1,7 @@
 # 021 – Changer l'icône de la fenêtre libère deux fois la même image : plantage possible
 
+- **Revue du 28/12/2026** : **Toujours pertinent, à déposer en priorité.** Le 28/12/2026 : la machine virtuelle s'est arrêtée 1 fois sur 3 au build 803 de Pharo 14 et 1 fois sur 1 au build 367 de Pharo 15. Pas d'arrêt sur un seul essai au build 830, où le code est identique.
+- **Pour reproduire** : [021/reproduire.st](021/reproduire.st).
 - **État** : projet, rien n'a été envoyé. À l'utilisateur de décider. **À déposer de préférence bientôt** : la machine virtuelle s'arrête d'un coup.
 - **Projet visé** : pharo-project/pharo (paquet OSWindow-SDL2). Code identique dans les branches `Pharo14` et `Pharo15` le 27/12/2026.
 - **Doublons** : recherches « iconSurface », « SDL_FreeSurface » et « double free surface » dans les tickets le 27/12/2026 : 0 résultat.
@@ -15,7 +17,7 @@
 
 **Title**: OSSDL2BackendWindow>>icon: frees the new surface, which is freed again at finalization (VM crash)
 
-Pharo 14 build 803 and VM v12.0.8-beta on Linux x86_64. The code is the same in the Pharo 15 branch, package OSWindow-SDL2.
+Pharo 14 build 803 and Pharo 15 build 367, VM v12.0.8-beta, Linux x86_64. The code is also the same in Pharo 14 build 830. Package OSWindow-SDL2.
 
 `OSSDL2BackendWindow>>#icon:` ends with:
 
@@ -28,13 +30,13 @@ From the second call on, the surface just created is freed explicitly. Its handl
 
 An application that sets its own icon is concerned: Pharo has already set its icon when it created the window.
 
-To reproduce, in a fresh image. It does not crash each time (1 run out of 2 here):
+To reproduce, in a fresh image. It does not crash each time (about 1 run out of 2 here), and it needs a real window:
 
 ```smalltalk
 | window |
 window := World worldState worldRenderer osWindow backendWindow.
 20 timesRepeat: [ window icon: (Form extent: 32 @ 32 depth: 32) ].
-10 timesRepeat: [ Smalltalk garbageCollect ].
+10 timesRepeat: [ Smalltalk garbageCollect. (Delay forMilliseconds: 200) wait ].
 ```
 
 ```

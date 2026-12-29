@@ -1,8 +1,10 @@
 # 012 – Sous X11, Ctrl+1 tape « 1 » dans un champ de texte
 
+- **Revue du 28/12/2026** : **Toujours pertinent.** Reproduit le 28/12/2026 dans trois images neuves : Pharo 14 builds 803 et 830, Pharo 15 build 367, avec une vraie frappe sous Xvfb.
+- **Pour reproduire** : [012/reproduire.sh](012/reproduire.sh).
 - **État** : projet, rien n'a été envoyé. À l'utilisateur de décider.
-- **Projet visé** : pharo-project/pharo (OSWindow-SDL2). À vérifier dans la branche Pharo15 avant envoi.
-- **Doublons** : recherche web du 16/12/2026 sur github.com (« SDL2 text input event modifiers ctrl digit OSTextInputEvent ») : aucun ticket Pharo. Le ticket SDL libsdl-org/SDL#5977 décrit le comportement de SDL avec Ctrl. Une recherche dans les tickets de pharo-project/pharo reste à faire avant envoi.
+- **Projet visé** : pharo-project/pharo (OSWindow-SDL2). Vérifié dans Pharo 15 le 28/12/2026.
+- **Doublons** : recherche web du 16/12/2026 sur github.com (« SDL2 text input event modifiers ctrl digit OSTextInputEvent ») : aucun ticket Pharo. Le ticket SDL libsdl-org/SDL#5977 décrit le comportement de SDL avec Ctrl. Recherche dans les tickets de pharo-project/pharo le 28/12/2026 : aucun ne décrit ce défaut.
 - **Contournement** : `EbiosRM-Correctifs`, `OSSDL2BackendWindow>>visitKeyDownEvent:` et `>>visitTextInputEvent:` (état des modificateurs à l'appui, `EbiosRMClavier`, depuis J20), testé par `EbiosRMTexteAvecControleTest` et par l'essai du paquet.
 - **Trouvé** : J19, essai du paquet : Ctrl+1 (raccourci de l'application) tapé dans un champ y écrivait aussi « 1 ».
 
@@ -10,7 +12,7 @@
 
 **Title**: [OSWindow-SDL2] Ctrl+digit types the digit in text fields on X11: `OSTextInputEvent` has no modifiers
 
-Environment: Pharo 14 build 803 (5dfdbc739b), VM v12.0.8-beta, Linux x86_64 (X11), French and US keyboard layouts.
+Environment: Pharo 14 builds 803 (5dfdbc739b) and 830 (869e4afb96), Pharo 15 build 367 (c295508672), VM v12.0.8-beta, Linux x86_64 (X11), French and US keyboard layouts.
 
 Under X11, SDL sends an `SDL_TEXTINPUT` event for Ctrl+1 (for Ctrl+letter it sends nothing, as the control character is filtered). `OSWindowMorphicEventHandler>>#visitTextInputEvent:` is meant to drop such text (`(mods alt or: [ mods ctrl or: [ mods cmd ] ]) ifTrue: [ ^ nil ]`), but `OSSDL2BackendWindow>>#visitTextInputEvent:` never sets the modifiers of the `OSTextInputEvent`: they are always empty, and the digit is inserted. Every application that binds Ctrl+digit gets the digit typed as well in the focused text field.
 

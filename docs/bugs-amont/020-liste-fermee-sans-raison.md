@@ -1,14 +1,16 @@
 # 020 – La liste de propositions d'un champ se ferme dès que la mise en page est recalculée
 
+- **Revue du 28/12/2026** : **Toujours pertinent.** Reproduit le 28/12/2026 dans trois images neuves : Pharo 14 builds 803 et 830, Pharo 15 build 367.
+- **Pour reproduire** : [020/reproduire.st](020/reproduire.st).
 - **État** : projet, rien n'a été envoyé. À l'utilisateur de décider.
-- **Projet visé** : pharo-project/pharo (paquet Rubric). Code identique dans la branche `Pharo14` le 22/12/2026. À vérifier dans la branche de Pharo 15 avant envoi.
+- **Projet visé** : pharo-project/pharo (paquet Rubric). Code identique dans la branche `Pharo14` le 22/12/2026. Vérifié dans Pharo 15 le 28/12/2026.
 - **Doublons** : recherches « closeChooser » (0 résultat) et « EntryCompletion » (9) dans les tickets le 22/12/2026 ; d'après leurs titres, aucun ne décrit ce défaut.
 - **Contournement** : `RubTextFieldMorph>>manageLayoutInBounds:` et `EntryCompletion>>closeChooser` dans `EbiosRM-Correctifs`. Vérifié par `EbiosRMFenetrePrincipaleTest>>testMessageSousLaCellule`.
 - **Trouvé** : essai Windows W3 (étape B) : un morceau de la liste des phases restait dessiné sur le graphe.
 
 ## Reproduction (image Pharo 14 build 803 d'origine)
 
-[020/liste-fermee.st](020/liste-fermee.st) ouvre la liste, puis demande la même mise en page. Résultat : `Open: true, after the same layout: false`.
+[020/reproduire.st](020/reproduire.st) ouvre la liste, puis demande la même mise en page. Résultat : `Open: true, after the same layout: false BUG`.
 
 ## Mécanisme
 
@@ -20,7 +22,7 @@ Correctif essayé : ne fermer la liste que si le cadre reçu diffère du précé
 
 **Title**: RubTextFieldMorph closes its completion list on every layout, even when nothing moved
 
-Environment: Pharo 14 build 803 (5dfdbc739b), Linux x86_64 and Windows 10.
+Environment: Pharo 14 builds 803 (5dfdbc739b) and 830 (869e4afb96), Pharo 15 build 367 (c295508672), Linux x86_64 and Windows 10.
 
 `RubTextFieldMorph>>#manageLayoutInBounds:` always sends `closeChooser`. Any layout computation closes the list, even with the same bounds. With the attached script, the list is open, `manageLayout` is sent, and the list is gone.
 
@@ -30,4 +32,4 @@ Expected: the list closes only when the field moves or is resized.
 
 Possible fix: remember the last bounds received and send `closeChooser` only when they change. It works in our application.
 
-(Attach `liste-fermee.st`.)
+(Attach `reproduire.st`.)

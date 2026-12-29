@@ -1,12 +1,37 @@
 # 004 – Tableau à lignes de hauteurs différentes : dernière ligne inaccessible
 
+- **Revue du 28/12/2026** : **Corrigé dans Pharo 15**, pas dans Pharo 14. La demande n° 20568 (fusionnée le 17/12/2026) corrige `calculateExactVisibleRows`. Le 28/12/2026 : dernière ligne visible au build 367 de Pharo 15, toujours cachée aux builds 803 et 830 de Pharo 14. Aucune demande de report trouvée : **il reste à la demander, en commentaire de la n° 20568**.
+- **Pour reproduire** : [004/reproduire.st](004/reproduire.st).
 - **État** : projet, rien n'a été envoyé. À l'utilisateur de décider.
 - **Projet visé** : pharo-project/pharo (Morphic-Widgets-FastTable).
 - **Doublons** : recherche du 15/12/2026 (« FastTable last row », « FTTableMorph last row ») : aucun.
 - **Pour nous** : évité par `EbiosRMTableauConteneur`, testé par `EbiosRMTableauTest`.
 - **Limite** : pas de correctif testé dans Pharo même ; seule notre sous-classe l'est.
 
-## Texte proposé (en anglais)
+## Commentaire proposé pour la demande n° 20568 (en anglais)
+
+Could this fix be backported to Pharo 14? The last row is still unreachable in Pharo 14 build 830; it is shown in Pharo 15 build 367. This script answers 99 instead of 100 in Pharo 14:
+
+```smalltalk
+| source table last |
+(FTSimpleDataSource << #ZZSource package: 'ZZ') install.
+(Smalltalk at: #ZZSource) compile: 'rowHeight: i ^ i \\ 3 = 0 ifTrue: [ 71 ] ifFalse: [ 20 ]'.
+source := (Smalltalk at: #ZZSource) new.
+source instVarNamed: 'elements' put: ((1 to: 100) collect: #asString).
+table := FTTableMorph new
+	         beRowNotHomogeneous;
+	         addColumn: (FTColumn id: 'a');
+	         yourself.
+table dataSource: source.
+table bounds: (0 @ 0 extent: 300 @ 250).
+10 timesRepeat: [
+	table verticalScrollBarValue: 1.0.
+	table container drawRowsOn: nil ].
+last := table container exposedRows keys max.
+Stdio stdout << 'last row shown: ' << last printString << (last = 100 ifTrue: [ ' OK' ] ifFalse: [ ' BUG' ]); lf
+```
+
+## Ancien texte, gardé pour mémoire
 
 **Title**: [FastTable] Last row can be unreachable with beRowNotHomogeneous
 

@@ -12,4 +12,5 @@ first := colours value.
 p layout: (SpBoxLayout newTopToBottom add: 'Title' expand: false; add: table; yourself).
 second := colours value.
 window close.
-Stdio stdout << 'Alternate colours, first layout: ' << first printString << ', second layout: ' << second printString; lf
+Stdio stdout << 'Alternate colours, first layout: ' << first printString << ', second layout: ' << second printString
+	<< (second = first ifTrue: [ ' OK' ] ifFalse: [ ' BUG' ]); lf

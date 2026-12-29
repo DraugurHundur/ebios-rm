@@ -1,5 +1,7 @@
 # 008 – Tonel écarte sans rien dire un fichier qu'il ne sait pas lire
 
+- **Revue du 28/12/2026** : **Rien à déposer.** Le 28/12/2026 : le fichier illisible est signalé au build 367 de Pharo 15, toujours passé sous silence aux builds 803 et 830 de Pharo 14.
+- **Pour reproduire** : [008/reproduire.st](008/reproduire.st).
 - **État** : **corrigé en amont (Pharo 15)** ; rien à envoyer. Le contournement de `outils/preparer.sh` reste utile tant que nous sommes en Pharo 14.
 - **Projet visé** : pharo-project/pharo (paquet Tonel-Core, `TonelReader`). À vérifier avant envoi : le dépôt pharo-vcs/tonel reçoit-il encore les tickets ?
 - **Doublons** : **corrigé en amont.** pharo-vcs/tonel PR 131 (« Signal a notification when the reader skips a file », `TonelFileSkipped`) et PR 133 (nom de la méthode illisible), fusionnées dans la branche `Pharo15` le 30/11/2026. Rien à envoyer, sauf une éventuelle demande de report vers Pharo 14.

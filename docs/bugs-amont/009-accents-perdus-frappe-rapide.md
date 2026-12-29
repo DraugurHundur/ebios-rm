@@ -1,5 +1,6 @@
 # 009 – Lettres accentuées perdues en frappe simulée (fiche close : pas un bug de Pharo)
 
+- **Revue du 28/12/2026** : **Close**, ce n'était pas un défaut de Pharo.
 - **Conclusion (22/12/2026, J50)** : rien à signaler, ni à Pharo, ni à SDL. Le défaut était dans nos scripts d'essai.
   - Xvfb se réinitialise quand son dernier client se termine. `setxkbmap fr`, lancé seul juste après lui, était donc annulé aussitôt : le clavier restait américain.
   - « é » n'ayant alors aucune touche, xdotool le branche sur une touche libre (code 8), l'envoie, puis la débranche. Un programme occupé lit la touche trop tard : elle ne donne plus rien.

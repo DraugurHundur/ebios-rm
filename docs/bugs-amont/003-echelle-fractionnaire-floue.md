@@ -1,5 +1,7 @@
 # 003 – Affichage flou aux échelles non entières
 
+- **Revue du 28/12/2026** : **Toujours pertinent.** Reproduit le 28/12/2026 dans trois images neuves : Pharo 14 builds 803 et 830, Pharo 15 build 367.
+- **Pour reproduire** : [003/reproduire.st](003/reproduire.st).
 - **État** : projet, rien n'a été envoyé. À l'utilisateur de décider.
 - **Projet visé** : pharo-project/pharo (OSWindow-Core). Même code dans les branches Pharo14 et Pharo15 le 14/12/2026.
 - **Doublons** : recherche du 15/12/2026 (« canvasScaleFactor ») : PR 15647, 15673, 16479 et 16880, qui ont introduit et réglé ce mécanisme ; aucun ticket sur le flou aux échelles non entières.
@@ -10,11 +12,18 @@
 
 **Title**: [OSWindow-Core] Blurred display at fractional scales (125 %, 150 %): canvasScaleFactor: truncates
 
-Environment: Pharo 14 build 803 (5dfdbc739b), VM v12.0.8-beta, Linux x86_64 (Xvfb).
+Environment: Pharo 14 builds 803 (5dfdbc739b) and 830 (869e4afb96), Pharo 15 build 367 (c295508672), VM v12.0.8-beta, Linux x86_64 (Xvfb).
 
 With `autoSetCanvasScaleFactor`, `OSWorldRenderer class>>canvasScaleFactor:` receives the screen scale and truncates it with `asInteger`. At 150 % the world is drawn at 100 % and enlarged, so all texts are blurred. 200 % is fine.
 
-Reproduce: `World zoomFactor: 1.5`, or a screen at 144 DPI. `OSWorldRenderer canvasScaleFactor: 1.5; canvasScaleFactor` answers 1.
+Reproduce (no window needed), then restore the previous value:
+
+```smalltalk
+OSWorldRenderer canvasScaleFactor: 1.5.
+OSWorldRenderer canvasScaleFactor "1, expected 2"
+```
+
+To see the blur: `World zoomFactor: 1.5`, or a screen at 144 DPI.
 
 Proposed change: draw at the next integer scale and let SDL reduce the picture. The rounding absorbs float errors.
 

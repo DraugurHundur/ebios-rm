@@ -1,5 +1,7 @@
 # 022 – Nouvelle machine virtuelle Linux : deux bibliothèques nécessaires ne sont pas livrées
 
+- **Revue du 28/12/2026** : **Toujours pertinent**, mais en commentaire du ticket n° 1260 (voir plus bas). Point 1 reproduit de nouveau le 28/12/2026 ; pas de machine virtuelle plus récente à cette date. Le point 2 (Expat) n'a pas été rejoué.
+- **Pour reproduire** : la commande est dans le texte proposé.
 - **État** : projet, rien n'a été envoyé. À l'utilisateur de décider.
 - **Projet visé** : pharo-project/pharo-vm, branche `pharo-12`, après la fusion de la demande n° 1244 (22/12/2026).
 - **Doublons** : le 24/12/2026, recherches « libpcre » (0 résultat) et « fontconfig expat » (0), et titres des 15 tickets ouverts depuis le 15/12.
@@ -75,3 +77,17 @@ done | sort
 ```
 
 Today it also lists `liblzma.so.5` (needed by libarchive) and `libuuid.so.1`, besides the C library.
+
+## Commentaire proposé pour le ticket n° 1260 (en anglais)
+
+I can confirm this on Debian 13 with the binary published on files.pharo.org (`PharoVM-v12.0.8-beta+58.bba6d0ed7-Linux-x86_64-bin.zip`): Pharo 14 and Pharo 15 images fail at startup with the same error. So the published Linux builds are affected too. Debian 13 no longer packages PCRE 1, so installing `libpcre3` is not an option there.
+
+A possible fix is to build libgit2 with `-DREGEX_BACKEND=builtin`, which uses the PCRE copy included in libgit2. I have not rebuilt the library myself.
+
+The same build has a second missing library: `lib/libfontconfig.so.1` needs `libexpat.so.1`, which `fontconfig-2.13.1.zip` contained and `fontconfig-2.18.4-20261215.zip` does not. On a system without Expat, such as a minimal container, cairo cannot be loaded:
+
+```
+SymbolNotFoundError: Could not find symbol named: #cairo_image_surface_create searching in module: '.../lib/libcairo.so.2'
+```
+
+I reproduced this second point by hiding the system `libexpat.so.1`.

@@ -1,5 +1,6 @@
 # 007 – Texte Cairo dessiné avec des lettres superposées
 
+- **Revue du 28/12/2026** : **Sans suite**, faute de cas reproductible. Le défaut n'est pas revenu depuis J06 à notre connaissance.
 - **État** : notes d'analyse, **pas de rapport à envoyer** : il manque un cas minimal reproductible.
 - **Projet visé, si un cas est trouvé** : pharo-project/pharo (Athens-Cairo) ou pharo-graphics/Roassal.
 - **Contournement** : `EbiosRMRadarDessin class>>police:` garde un objet police par taille. Effet non prouvé.

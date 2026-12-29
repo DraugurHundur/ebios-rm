@@ -1,5 +1,7 @@
 # 005 – Contenu décalé par une largeur ou une hauteur fixe
 
+- **Revue du 28/12/2026** : **Toujours pertinent.** Reproduit le 28/12/2026 dans trois images neuves : Pharo 14 builds 803 et 830, Pharo 15 build 367.
+- **Pour reproduire** : [005/reproduire.st](005/reproduire.st).
 - **État** : projet, rien n'a été envoyé. À l'utilisateur de décider.
 - **Projet visé** : pharo-spec/Spec (Spec2-Adapters-Morphic). Même code dans les branches Pharo14 et Pharo15 le 14/12/2026.
 - **Doublons** : recherche du 15/12/2026 dans pharo-spec/Spec (« width fixed offset ») : aucun ; le ticket voisin 1830 reste à citer.
@@ -9,7 +11,7 @@
 
 **Title**: [Morphic] `add:width:` and `add:height:` also constrain the other dimension of the child's content
 
-Environment: Pharo 14 build 803 (5dfdbc739b), VM v12.0.8-beta, Linux x86_64.
+Environment: Pharo 14 builds 803 (5dfdbc739b) and 830 (869e4afb96), Pharo 15 build 367 (c295508672), VM v12.0.8-beta, Linux x86_64.
 
 `setFixedWidth:toMorph:` and `setFixedHeight:toMorph:` send `minCellSize:` and `maxCellSize:` with a number. The table layout converts it with `asPoint`, so it applies to both dimensions of the cells **inside** the child. Two visible effects:
 

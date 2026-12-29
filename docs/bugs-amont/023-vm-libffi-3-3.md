@@ -1,6 +1,7 @@
 # 023 – La machine virtuelle livre toujours libffi 3.3
 
-- **État** : projet, rien n'a été envoyé. À l'utilisateur de décider. **Peu urgent.**
+- **Revue du 28/12/2026** : **Peu utile, déconseillé de la déposer.** Ce n'est pas un défaut : rien à reproduire. Le 28/12/2026, `cmake/importLibFFI.cmake` demande toujours `v3.3-cmake`.
+- **État** : rien à déposer, voir la revue. **Peu urgent.**
 - **Projet visé** : pharo-project/pharo-vm, branche `pharo-12`.
 - **Doublons** : recherche « libffi » le 24/12/2026, 14 résultats dans les tickets ; aucun titre ne demande cette mise à jour. Le n° 348 (clos en 2021) demandait de figer la version.
 - **Contournement** : aucun nécessaire.

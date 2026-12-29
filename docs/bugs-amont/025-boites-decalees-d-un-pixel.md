@@ -1,5 +1,7 @@
 # 025 – Dans une fenêtre de largeur impaire, chaque boîte imbriquée est décalée d'un pixel
 
+- **Revue du 28/12/2026** : **Toujours pertinent.** Reproduit le 28/12/2026 dans trois images neuves : Pharo 14 builds 803 et 830, Pharo 15 build 367.
+- **Pour reproduire** : [025/reproduire.st](025/reproduire.st).
 - **État** : projet, rien n'a été envoyé. À l'utilisateur de décider. Peu urgent : défaut d'affichage.
 - **Projet visé** : pharo-project/pharo (paquet Morphic-Core). Dernières lignes de la méthode identiques dans les branches `Pharo14` et `Pharo15` le 28/12/2026.
 - **Doublons** : recherches « layoutInBounds », « cellPositioning » et « layout center odd pixel » le 28/12/2026 : rien sur ce sujet.
@@ -10,7 +12,7 @@
 
 **Title**: Morph>>layoutInBounds: nested spaceFill morphs drift one pixel to the left per level
 
-Pharo 14, any platform. `Morph>>#layoutInBounds:` ends by aligning the centre of the new box with the centre of the cell:
+Pharo 14 (builds 803 and 830) and Pharo 15 (build 367), any platform. `Morph>>#layoutInBounds:` ends by aligning the centre of the new box with the centre of the cell:
 
 ```smalltalk
 box := box align: (box perform: aSymbol) with: (cellBounds perform: aSymbol).

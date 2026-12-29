@@ -1,8 +1,10 @@
 # 013 – Les boutons d'un dialogue Spec ont une largeur fixe de 100 pixels
 
+- **Revue du 28/12/2026** : **Toujours pertinent.** Reproduit le 28/12/2026 dans trois images neuves : Pharo 14 builds 803 et 830, Pharo 15 build 367.
+- **Pour reproduire** : [013/reproduire.st](013/reproduire.st).
 - **État** : projet, rien n'a été envoyé. À l'utilisateur de décider.
-- **Projet visé** : pharo-spec/Spec (Spec2-Adapters-Morphic). À vérifier dans la branche Pharo15 avant envoi.
-- **Doublons** : recherche web du 16/12/2026 sur github.com (« SpMorphicButtonBarAdapter button width 100 label cut dialog ») : aucun. Voisins à citer : pharo-spec/Spec#2033 (API des dialogues), PR #2007 (message coupé, pas les boutons). Une recherche dans les tickets de pharo-spec/Spec reste à faire avant envoi.
+- **Projet visé** : pharo-spec/Spec (Spec2-Adapters-Morphic). Vérifié dans Pharo 15 le 28/12/2026.
+- **Doublons** : recherche web du 16/12/2026 sur github.com (« SpMorphicButtonBarAdapter button width 100 label cut dialog ») : aucun. Voisins à citer : pharo-spec/Spec#2033 (API des dialogues), PR #2007 (message coupé, pas les boutons). Recherche dans les tickets de pharo-spec/Spec le 28/12/2026 : aucun ne décrit ce défaut.
 - **Contournement** : `EbiosRM-Correctifs`, `SpMorphicButtonBarAdapter>>addModelTo:`, testé par `EbiosRMBoutonsEtListesTest>>testBoutonsALaLargeurDuLibelle`.
 - **Trouvé** : J19, question de fermeture : « Ne pas enregistrer » était coupé.
 
@@ -10,7 +12,7 @@
 
 **Title**: [Morphic] Buttons of a dialog window are always 100 pixels wide: longer labels are cut
 
-Environment: Pharo 14 build 803 (5dfdbc739b), VM v12.0.8-beta, Linux x86_64.
+Environment: Pharo 14 builds 803 (5dfdbc739b) and 830 (869e4afb96), Pharo 15 build 367 (c295508672), VM v12.0.8-beta, Linux x86_64.
 
 `SpMorphicButtonBarAdapter>>addModelTo:` gives every button `width: 100` and `hResizing: #rigid`. A label wider than 100 pixels is cut, whatever the font, the language or the display scale. Labels in other languages than English are often longer (French « Ne pas enregistrer » for « Don't save »).
 

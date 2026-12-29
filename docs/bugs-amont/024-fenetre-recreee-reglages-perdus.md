@@ -1,5 +1,7 @@
 # 024 – Au déverrouillage de Windows, la fenêtre recréée perd les réglages de l'application
 
+- **Revue du 28/12/2026** : **Toujours pertinent.** Reproduit le 28/12/2026 dans trois images neuves : Pharo 14 builds 803 et 830, Pharo 15 build 367. Le ticket n° 20671 est toujours ouvert. La demande n° 20668, ouverte aussi, retouche `restart` ; d'après sa description, elle ne traite pas la perte des réglages.
+- **Pour reproduire** : [024/reproduire.st](024/reproduire.st).
 - **État** : projet, rien n'a été envoyé. À l'utilisateur de décider.
 - **Projet visé** : pharo-project/pharo. **À déposer en commentaire du ticket n° 20671** (« Move restart out of OSWorldRenderer », ouvert le 22/12/2026), qui prévoit de revoir ce redémarrage ; pas de nouveau ticket.
 - **Doublons** : le 27/12/2026, recherches « OSWorldRenderer restart », « handleWTSessionChange », « windowCloseAction ». Les tickets trouvés ne parlent pas de ces réglages.
@@ -18,7 +20,7 @@ One more point for this redesign: today the restart also loses what an applicati
 
 The user also sees an "OSWorldRenderer class restarted" notification.
 
-To reproduce on any platform, in a Pharo 14 image:
+To reproduce on any platform (checked in Pharo 14 build 830 and Pharo 15 build 367):
 
 ```smalltalk
 World worldState worldRenderer windowCloseAction: [ self inform: 'Save first?' ].

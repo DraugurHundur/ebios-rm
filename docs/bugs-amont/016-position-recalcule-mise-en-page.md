@@ -1,11 +1,13 @@
 # 016 – `Morph>>position:` recalcule la mise en page d'un sous-arbre invalide : coût exponentiel avec des champs de texte imbriqués
 
+- **Revue du 28/12/2026** : **Toujours pertinent.** Reproduit le 28/12/2026 dans trois images neuves : Pharo 14 builds 803 et 830, Pharo 15 build 367, pour le mécanisme : déplacer un morph invalide remet son contenu en page. Le coût exponentiel n'est toujours pas réduit à un exemple court (un essai de plus le 28/12/2026, sans succès).
+- **Pour reproduire** : [016/reproduire.st](016/reproduire.st).
 - **État** : projet, rien n'a été envoyé. À l'utilisateur de décider.
-- **Projet visé** : pharo-project/pharo (paquet Morphic-Core). À vérifier dans la branche Pharo15 avant envoi.
-- **Doublons** : le code de Pharo cite lui-même pharo-project/pharo#12502 dans `Morph>>computeFullBounds` (« turn off error handler to track down… »). Notre cas en est sans doute une cause : `fullBounds` y vaut nil pendant une mise en page réentrante (erreur `translateBy:` envoyé à nil, vue en J25). À lire avant envoi, pour y ajouter un commentaire plutôt qu'ouvrir un ticket.
+- **Projet visé** : pharo-project/pharo (paquet Morphic-Core). Vérifié dans Pharo 15 le 28/12/2026.
+- **Doublons** : le code de Pharo cite lui-même pharo-project/pharo#12502 dans `Morph>>computeFullBounds` (« turn off error handler to track down… »). Notre cas en est sans doute une cause : `fullBounds` y vaut nil pendant une mise en page réentrante (erreur `translateBy:` envoyé à nil, vue en J25). Lu le 28/12/2026 : ce ticket est clos et traite d'échecs des tests ; **mieux vaut un ticket neuf qui le cite**. Autres recherches le même jour : rien sur ce sujet.
 - **Contournement** : `EbiosRM-Correctifs`, `Morph>>position:` (une ligne), testé par `EbiosRMPositionTest`. `testDeplacerNeRecalculePasLaMiseEnPage` échoue sans le correctif.
 - **Trouvé** : J25 et J26. L'essai du paquet attendait 6 s la page 1a. La page 1b, une liste filtrable dans un onglet, mettait 16 s à s'afficher.
-- **Reproduction minimale** : **à compléter**. Le phénomène apparaît dans la fenêtre de l'application, avec un vrai écran (Xvfb), mais pas dans une image sans écran. Trois exemples réduits (notebook, champ avec texte d'indication, jusqu'à 10 niveaux de boîtes, `vAlignCenter`) ne l'ont pas reproduit. Les mesures ci-dessous viennent de l'application.
+- **Reproduction du coût exponentiel** : **à compléter** ; le mécanisme, lui, se reproduit. Le phénomène apparaît dans la fenêtre de l'application, avec un vrai écran (Xvfb), mais pas dans une image sans écran. Trois exemples réduits (notebook, champ avec texte d'indication, jusqu'à 10 niveaux de boîtes, `vAlignCenter`) ne l'ont pas reproduit. Les mesures ci-dessous viennent de l'application.
 
 ## Mesures (application, Xvfb 1024 × 640, Pharo 14 build 803)
 
@@ -36,7 +38,7 @@ Corriger les sources du point 2 une à une ne suffit pas : en en neutralisant tr
 
 **Title**: [Morphic] `Morph>>position:` lays out again a subtree whose layout is invalid, making nested text fields exponentially slow
 
-Environment: Pharo 14 build 803 (5dfdbc739b), VM v12.0.8-beta, Linux x86_64, Spec 2 with Morphic.
+Environment: Pharo 14 builds 803 (5dfdbc739b) and 830 (869e4afb96), Pharo 15 build 367 (c295508672), VM v12.0.8-beta, Linux x86_64, Spec 2 with Morphic.
 
 `Morph>>position:` computes the area to redraw with `box := self fullBounds`. When the receiver's layout is invalid (`fullBounds` is nil), this lays out the whole subtree again, only to know what to redraw.
 
@@ -48,7 +50,20 @@ In our application, a filterable list in a notebook tab has a search field and t
 
 With the change below: 33 layouts and 0.2 s. `fullBounds` may also answer nil in the middle of such a layout, which is probably one cause of #12502 (`translateBy:` sent to nil in `Morph>>position:`).
 
-We could not yet reduce it to a short script: the blow-up shows with a real display (OSWorldRenderer under Xvfb), not in a headless image, and our reduced examples stayed fast. The measures above come from the application.
+The root cause is easy to show (no window needed). Moving a morph whose layout is invalid lays out its whole subtree at once:
+
+```smalltalk
+| outer inner |
+outer := Morph new.
+inner := Morph new.
+outer addMorph: inner.
+outer fullBounds.
+inner layoutChanged.
+outer position: 50 @ 40.
+(outer instVarNamed: 'fullBounds') notNil "true, expected false"
+```
+
+We could not yet reduce the slowness itself to a short script: the blow-up shows with a real display (OSWorldRenderer under Xvfb), not in a headless image, and our reduced examples stayed fast. The measures above come from the application.
 
 Proposed change: an invalid layout will be computed, and its area redrawn, anyway; use `bounds` for the area to redraw.
 
@@ -87,6 +102,5 @@ testMoveDoesNotLayOutAnInvalidSubtree
 
 ## Avant envoi
 
-- Chercher, dans les tickets de pharo-project/pharo, « position: fullBounds layout exponential » et le ticket 12502.
 - Faire passer la suite de tests Morphic de Pharo avec le correctif.
 - Tenter encore une reproduction courte, avec un vrai écran.

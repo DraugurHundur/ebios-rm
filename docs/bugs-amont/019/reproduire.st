@@ -8,6 +8,7 @@ Expected: FTNilFunction four times. Pharo 14 build 803: FTSearchFunction, then F
 	presenter items: #( 1 2 ); disableSearch.
 	widget := presenter build.
 	Stdio stdout << presenter class name << ' isSearchEnabled: ' << presenter isSearchEnabled printString
-		<< ', widget: ' << (widget instVarNamed: #function) class name.
+		<< ', widget: ' << (widget instVarNamed: #function) class name
+		<< (((widget instVarNamed: #function) isKindOf: FTNilFunction) ifTrue: [ ' OK' ] ifFalse: [ ' BUG' ]).
 	presenter enableSearch; disableSearch.
 	Stdio stdout << ', after enable and disable: ' << (widget instVarNamed: #function) class name; lf ]

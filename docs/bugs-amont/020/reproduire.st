@@ -13,6 +13,7 @@ field openInWorld.
 field openChooser.
 Stdio stdout << 'Open: ' << (completion instVarNamed: #chooser) notNil printString.
 field manageLayout.
-Stdio stdout << ', after the same layout: ' << (completion instVarNamed: #chooser) notNil printString; lf.
+Stdio stdout << ', after the same layout: ' << (completion instVarNamed: #chooser) notNil printString
+	<< ((completion instVarNamed: #chooser) notNil ifTrue: [ ' OK' ] ifFalse: [ ' BUG' ]); lf.
 completion closeChooser.
 field delete
