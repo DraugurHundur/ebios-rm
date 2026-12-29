@@ -431,12 +431,6 @@ EbiosRMPageMesuresEcosysteme >> rafraichirRadar [
 	self dessinerRadar
 ]
 
-{ #category : 'importing' }
-EbiosRMPageMesuresEcosysteme >> raisonSansImport [
-
-	^ 'Les mesures sur l''écosystème se saisissent dans l''application : elles relient des parties prenantes et des chemins d''attaque.'
-]
-
 { #category : 'private' }
 EbiosRMPageMesuresEcosysteme >> texteCible: unePartie pour: unCritere [
 	"« 3 », or « 3 → 2 » with a target."
@@ -476,4 +470,76 @@ EbiosRMPageMesuresEcosysteme >> texteControle [
 	^ lignes
 		  ifEmpty: [ 'Contrôle : rien à signaler.' ]
 		  ifNotEmpty: [ 'Contrôle des mesures :' , String cr , (String cr join: (lignes collect: [ :texte | '• ' , texte ])) ]
+]
+
+{ #category : 'importing' }
+EbiosRMPageMesuresEcosysteme >> modeleImport [
+
+	^ self importsParmi: { self modeleImportMesures. self modeleImportCibles }
+]
+
+{ #category : 'importing' }
+EbiosRMPageMesuresEcosysteme >> modeleImportCibles [
+	"The target levels of the stakeholders, from the summary table."
+
+	| etude modele |
+	etude := self etude.
+	modele := EbiosRMModeleImport titre: 'Importer les niveaux cibles des parties prenantes' racine: etude.
+	modele colonne: (EbiosRMColonneImport nom: 'Partie prenante' regle: EbiosRMRegleSaisie texte obligatoire lire: [ :p | EbiosRMPageScenarios texteDeLien: p ] ecrire: [ :p :v |  ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Niveaux cibles'
+			 regle: self regleCibles
+			 lire: [ :p | (etude criteresDangerosite select: [ :c | (p ciblePour: c) notNil ] thenCollect: [ :c | c -> (p ciblePour: c) ]) asArray ]
+			 ecrire: [ :p :v | v do: [ :paire | p cible: paire value pour: paire key ] ]).
+	modele cle: 'Partie prenante'.
+	modele ignorer: #( 'Chemins d''attaque stratégiques' 'Mesures de sécurité' 'Menace initiale' 'Menace résiduelle' ).
+	modele existants: [ etude partiesPrenantes ] creer: [ nil ] ajouter: [ :p |  ].
+	modele sansCreation: 'Cette partie prenante n''est pas dans l''étude, ou y porte un autre nom : les parties prenantes s''importent dans l''activité 3a.'.
+	^ modele
+]
+
+{ #category : 'importing' }
+EbiosRMPageMesuresEcosysteme >> modeleImportMesures [
+	"The same measure may be asked to several stakeholders."
+
+	| etude modele |
+	etude := self etude.
+	modele := EbiosRMModeleImport titre: 'Importer des mesures sur l''écosystème' racine: etude.
+	modele colonne: (EbiosRMColonneImport nom: 'Mesure de sécurité' regle: EbiosRMRegleSaisie texte obligatoire lire: [ :m | m libelle ] ecrire: [ :m :v | m libelle: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Partie prenante' regle: (EbiosRMRegleSaisie designation: [ etude partiesPrenantes ] modele: 'F1') lire: [ :m | m partiePrenante ] ecrire: [ :m :v | m partiePrenante: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Chemins d''attaque' regle: (EbiosRMRegleSaisie references: [ etude cheminsAttaque ] modele: 'CA1, CA2') lire: [ :m | m chemins ] ecrire: [ :m :v | m chemins: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Description' regle: EbiosRMRegleSaisie texte lire: [ :m | m description ] ecrire: [ :m :v | m description: v ]).
+	modele cle: 'Mesure de sécurité'; completerCle: #( 'Partie prenante' ).
+	modele ignorer: #( 'Réf.' ).
+	modele existants: [ etude mesuresEcosysteme ] creer: [ EbiosRMMesureEcosysteme new ] ajouter: [ :m | etude ajouter: m dans: #mesuresEcosysteme ].
+	^ modele
+]
+
+{ #category : 'importing' }
+EbiosRMPageMesuresEcosysteme >> regleCibles [
+	"« Dépendance 3 → 2, Confiance 1 → 3 », as the export writes it: criterion -> target level, in the order of the criteria. A name may hold a comma: the text is read criterion after criterion."
+
+	| invalide |
+	invalide := [ :texte | EbiosRMSaisieInvalide signal: 'Niveaux attendus comme « Maturité cyber 1 → 2 » ; illisible : « ' , texte , ' ».' ].
+	^ EbiosRMRegleSaisie new
+		  setAnalyse: [ :texte |
+			  | reste cibles criteres |
+			  reste := texte trimBoth.
+			  cibles := Dictionary new.
+			  criteres := self etude criteresDangerosite.
+			  [ reste isEmpty ] whileFalse: [
+				  | critere fleche niveaux niveau |
+				  critere := criteres detect: [ :c | reste beginsWith: c nom , ' ' ] ifNone: [ invalide value: reste ].
+				  fleche := reste indexOf: $→ ifAbsent: [ invalide value: reste ].
+				  reste := (reste allButFirst: fleche) trimLeft.
+				  niveaux := critere niveaux select: [ :n |
+					             (reste beginsWith: n libelle) and: [ reste size = n libelle size or: [ (reste at: n libelle size + 1) = $, ] ] ].
+				  niveaux ifEmpty: [ invalide value: reste ].
+				  niveau := niveaux detectMax: [ :n | n libelle size ].
+				  cibles at: critere put: niveau.
+				  reste := (reste allButFirst: (niveau libelle size + 1 min: reste size)) trimLeft ].
+			  (criteres select: [ :c | cibles includesKey: c ] thenCollect: [ :c | c -> (cibles at: c) ]) asArray ]
+		  affichage: [ :paires | ', ' join: (paires collect: [ :paire | paire key nom , ' → ' , paire value libelle ]) ]
+		  modele: ''
+		  vide: #(  )
 ]

@@ -186,3 +186,9 @@ EbiosRMChampTexte >> whenValideDo: aBlock [
 
 	actionValider := aBlock
 ]
+
+{ #category : 'actions' }
+EbiosRMChampTexte >> terminerSaisie [
+
+	self valider
+]

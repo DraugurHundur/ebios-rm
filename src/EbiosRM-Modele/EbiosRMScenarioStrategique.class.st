@@ -60,6 +60,12 @@ EbiosRMScenarioStrategique >> chemins [
 	^ chemins ifNil: [ #(  ) ]
 ]
 
+{ #category : 'initialization' }
+EbiosRMScenarioStrategique >> setChemins: desChemins [
+
+	chemins := desChemins asArray
+]
+
 { #category : 'accessing' }
 EbiosRMScenarioStrategique >> couple [
 	"Answer the couple risk origin / target objective I come from, or nil."

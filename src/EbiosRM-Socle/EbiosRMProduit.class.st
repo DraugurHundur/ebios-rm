@@ -25,7 +25,7 @@ EbiosRMProduit class >> titre [
 { #category : 'accessing' }
 EbiosRMProduit class >> version [
 
-	^ '1.0.3'
+	^ '1.1.0'
 ]
 
 { #category : 'accessing' }

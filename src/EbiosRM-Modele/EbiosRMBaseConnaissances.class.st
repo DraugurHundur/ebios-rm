@@ -3,6 +3,7 @@ I am a knowledge base: the lists, criteria and grids that a new study starts wit
 
 	EbiosRMBaseConnaissances fournie.
 	EbiosRMBaseConnaissances lire: 'fiches.json' asFileReference.
+	(EbiosRMBaseConnaissances deEtude: etude nom: 'Santé') ecrireDans: 'sante.json' asFileReference.	""J72""
 
 #fournie is the base of the application (#texteFourni): written for it, with what the guide EBIOS Risk Manager gives (Licence Ouverte). The texts of the fiches méthode of the ANSSI, whose reuse needs its agreement, are in a file apart that the user chooses (page « Options »), as any base of an organisation. #choisie is the base chosen on this computer for the new studies.
 
@@ -70,7 +71,7 @@ EbiosRMBaseConnaissances class >> sections [
 		  ('criteres' -> #( 'code' 'nom' 'prefixe' )).
 		  ('phases' -> #( 'libelle' 'description' )).
 		  ('categoriesActions' -> #( 'libelle' 'description' 'phase' )).
-		  ('actions' -> #( 'libelle' 'description' 'categorie' )).
+		  ('actions' -> #( 'libelle' 'description' 'categorie' 'phase' )).
 		  ('grilles' -> #( 'code' 'nom' 'prefixe' )).
 		  ('elementsCotation' -> #( 'libelle' 'description' 'theme' )) }
 ]
@@ -90,7 +91,7 @@ EbiosRMBaseConnaissances class >> texteFourni [
   {"libelle": "Concurrent", "description": "Cherche un avantage commercial ou technique, directement ou par un intermédiaire."},
   {"libelle": "Activiste", "description": "Défend une cause : cherche à se faire entendre ou à discréditer."},
   {"libelle": "Collaborateur", "description": "Travaille ou a travaillé pour l''organisation. Connaît ses locaux, ses outils et ses habitudes."},
-  {"libelle": "Prestataire ou partenaire", "description": "Dispose d''un accès légitime, qu''il détourne ou qu''il se fait voler."},
+  {"libelle": "Prestataire ou partenaire", "description": "Dispose d''un accès légitime, qu''il détourne à son profit."},
   {"libelle": "Individu isolé", "description": "Agit par curiosité, par jeu ou par opportunité, avec des outils courants."} ],
 "categoriesObjectifs": [
   {"libelle": "Vol d''informations", "description": "Obtenir des données ou un savoir-faire, le plus souvent sans être vu."},
@@ -175,13 +176,16 @@ EbiosRMBaseConnaissances class >> texteFourni [
 ]
 
 { #category : 'elements' }
-EbiosRMBaseConnaissances >> actionsDans: desCategories [
-	"Each in its category among desCategories, found by name; without category if it is absent."
+EbiosRMBaseConnaissances >> actionsDans: desCategories phases: desPhases [
+	"Each in its category among desCategories, found by name; without category if it is absent. A phase of its own (J72) is kept only when the action has one."
 
 	^ (self section: 'actions') collect: [ :d |
-		  (EbiosRMActionElementaire libelle: (d at: 'libelle') categorie: (self trouver: (d at: 'categorie' ifAbsent: [ nil ]) parmi: desCategories))
-			  description: (self texte: 'description' de: d);
-			  yourself ]
+		  | action |
+		  action := (EbiosRMActionElementaire libelle: (d at: 'libelle') categorie: (self trouver: (d at: 'categorie' ifAbsent: [ nil ]) parmi: desCategories))
+			            description: (self texte: 'description' de: d);
+			            yourself.
+		  (self trouver: (d at: 'phase' ifAbsent: [ nil ]) parmi: desPhases) ifNotNil: [ :p | action phase: p ].
+		  action ]
 ]
 
 { #category : 'elements' }
@@ -360,4 +364,83 @@ EbiosRMBaseConnaissances >> trouver: unNom parmi: desElements [
 
 	unNom ifNil: [ ^ nil ].
 	^ desElements detect: [ :e | (EbiosRMCleTexte de: (e libelle ifNil: [ '' ])) = (EbiosRMCleTexte de: unNom) ] ifNone: [ nil ]
+]
+
+{ #category : 'instance creation' }
+EbiosRMBaseConnaissances class >> deEtude: uneEtude nom: unNom [
+	"The lists, criteria and grids of uneEtude (J72): a new study made with me has the same. An element without a name is left out, since a base finds its elements by their names. Nothing else of the study is in me, not even its name."
+
+	| donnees objet nommes |
+	objet := [ :paires |
+		         | d |
+		         d := OrderedDictionary new.
+		         paires do: [ :p | (p value isNil or: [ p value isString and: [ p value isEmpty ] ]) ifFalse: [ d at: p key put: p value ] ].
+		         d ].
+	nommes := [ :elements :paires |
+		          (elements select: [ :e | e libelle notNil and: [ e libelle trimBoth notEmpty ] ]) asArray collect: [ :e |
+			          objet value: { ('libelle' -> e libelle). ('description' -> e description) } , (paires value: e) ] ].
+	donnees := OrderedDictionary new.
+	donnees
+		at: 'format' put: self format;
+		at: 'version' put: 1;
+		at: 'nom' put: unNom;
+		at: 'source' put: 'Écrite depuis une étude, le ' , (EbiosRMRegleSaisie texteDeDate: Date today) , '.';
+		at: 'categoriesSources' put: (nommes value: uneEtude categoriesSources value: [ :e | #(  ) ]);
+		at: 'categoriesObjectifs' put: (nommes value: uneEtude categoriesObjectifs value: [ :e | #(  ) ]);
+		at: 'categoriesPartiesPrenantes' put: (nommes value: uneEtude categoriesPartiesPrenantes value: [ :e | { ('nature' -> e nature). ('code' -> e code) } ]);
+		at: 'criteres' put: (self echelles: uneEtude criteresDangerosite objet: objet);
+		at: 'phases' put: (nommes value: uneEtude phasesAttaque value: [ :e | #(  ) ]);
+		at: 'categoriesActions' put: (nommes value: uneEtude categoriesActions value: [ :e | { 'phase' -> (e phase ifNotNil: [ :p | p libelle ]) } ]);
+		at: 'actions' put: (nommes value: uneEtude actionsElementaires value: [ :e |
+				 { ('categorie' -> (e categorie ifNotNil: [ :c | c libelle ])). ('phase' -> (e phasePropre ifNotNil: [ :p | p libelle ])) } ]);
+		at: 'grilles' put: (self echelles: uneEtude grillesCotation objet: objet);
+		at: 'elementsCotation' put: (nommes value: uneEtude elementsCotation value: [ :e |
+				 { ('theme' -> e theme). ('categories' -> (e categories collect: [ :c | c libelle ] as: Array)) } ]).
+	^ self new setDonnees: donnees
+]
+
+{ #category : 'private' }
+EbiosRMBaseConnaissances class >> echelles: desEchelles objet: unBloc [
+
+	^ desEchelles asArray collect: [ :g |
+		  unBloc value: {
+				  ('code' -> g code).
+				  ('nom' -> g nom).
+				  ('prefixe' -> g prefixe).
+				  ('niveaux' -> (g niveaux asArray collect: [ :n | unBloc value: { ('libelle' -> n libelle). ('description' -> n description). ('seuil' -> n seuil) } ])) } ]
+]
+
+{ #category : 'writing' }
+EbiosRMBaseConnaissances >> ecrireDans: aFileReference [
+	"Beside the target, then in its place. What #lire: would refuse is not written."
+
+	| temporaire |
+	self probleme ifNotNil: [ :raison | EbiosRMEcritureImpossible signal: 'La base ne peut pas être écrite : ' , raison , '.' ].
+	temporaire := aFileReference parent / (aFileReference basename , '.partiel').
+	[
+	temporaire ensureDelete.
+	temporaire binaryWriteStreamDo: [ :s | s nextPutAll: self texteJson utf8Encoded ].
+	aFileReference ensureDelete.
+	temporaire renameTo: aFileReference basename ]
+		on: FileException
+		do: [ :e | EbiosRMEcritureImpossible signal: 'Le fichier « ' , aFileReference fullName , ' » n''a pas pu être écrit.' ]
+]
+
+{ #category : 'writing' }
+EbiosRMBaseConnaissances >> texteJson [
+	"One element on a line, as in a file written by hand."
+
+	^ String streamContents: [ :s |
+		  s nextPut: ${; lf.
+		  donnees associations
+			  do: [ :a |
+				  s nextPutAll: (STONJSON toString: a key); nextPutAll: ': '.
+				  a value isArray
+					  ifFalse: [ s nextPutAll: (STONJSON toString: a value) ]
+					  ifTrue: [
+						  s nextPut: $[.
+						  a value do: [ :e | s lf; space; space; nextPutAll: (STONJSON toString: e) ] separatedBy: [ s nextPut: $, ].
+						  s nextPut: $] ] ]
+			  separatedBy: [ s nextPut: $,; lf ].
+		  s lf; nextPut: $}; lf ]
 ]

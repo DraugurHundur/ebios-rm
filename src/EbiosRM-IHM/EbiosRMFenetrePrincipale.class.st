@@ -25,7 +25,8 @@ Class {
 		'annulation',
 		'etat',
 		'actionQuitter',
-		'fenetre'
+		'fenetre',
+		'propositions'
 	],
 	#category : 'EbiosRM-IHM',
 	#package : 'EbiosRM-IHM'
@@ -315,6 +316,7 @@ EbiosRMFenetrePrincipale >> initializeMenu [
 				entree value: g value: 'Exporter la page…' value: $e ctrl value: [ self exporter ].
 				entree value: g value: 'Exporter le rapport de l''étude…' value: $e ctrl shift value: [ self exporterRapport ].
 				entree value: g value: 'Importer dans la page…' value: nil value: [ self importer ].
+				entree value: g value: 'Importer plusieurs tableaux…' value: nil value: [ self importerTableaux ].
 				entree value: g value: 'Fermer l''étude' value: $w ctrl value: [ self fermerEtude ].
 				entree value: g value: 'Quitter' value: $q ctrl value: [ self quitter ] ]; yourself) ].
 		groupe addItem: [ :item |
@@ -326,6 +328,9 @@ EbiosRMFenetrePrincipale >> initializeMenu [
 		groupe addItem: [ :item |
 			item name: 'Étude'; subMenu: (self newMenu addGroup: [ :g |
 				entree value: g value: 'Cadre de l''étude et mention de protection' value: nil value: [ session ifNotNil: [ self aller: '1a' ] ].
+				entree value: g value: 'Demander à un robot…' value: nil value: [ self demanderAUnRobot ].
+				entree value: g value: 'Reprendre la réponse d''un robot…' value: nil value: [ self reprendreReponse ].
+				entree value: g value: 'Propositions à valider…' value: nil value: [ self montrerPropositions ].
 				entree value: g value: 'Versions de l''étude' value: nil value: [ session ifNotNil: [ self aller: 'versions' ] ].
 				entree value: g value: 'Commencer une nouvelle version…' value: nil value: [ session ifNotNil: [ (EbiosRMDemandeVersion on: session etude) open ] ].
 				entree value: g value: 'Options' value: nil value: [ session ifNotNil: [ self aller: 'options' ] ] ]; yourself) ].
@@ -399,7 +404,11 @@ EbiosRMFenetrePrincipale >> installerRaccourcisSur: aWindowPresenter [
 		add: $w ctrl -> [ self fermerEtude ];
 		add: $q ctrl -> [ self quitter ].
 	1 to: 5 do: [ :n | raccourcis add: (Character digitValue: n) ctrl -> [ self allerALAtelier: n ] ].
-	EbiosRMRaccourcis installer: raccourcis sur: aWindowPresenter
+	"What is being typed in a cell is taken first, as when the field is left (W5)."
+	EbiosRMRaccourcis installer: (raccourcis collect: [ :each | each key -> [ self terminerSaisie. each value value ] ]) sur: aWindowPresenter.
+	aWindowPresenter whenOpenedDo: [ self garderLesRaccourcis: aWindowPresenter ].
+	"Without focus, the keys go to what is under the mouse: nowhere after a click on « Restaurer » (W5)."
+	aWindowPresenter whenResizingDo: [ UIManager default defer: [ self garderLeClavier ] ]
 ]
 
 { #category : 'testing' }
@@ -466,6 +475,8 @@ EbiosRMFenetrePrincipale >> quitterSession [
 	"Close the study: no automatic backup is left behind."
 
 	session ifNil: [ ^ self ].
+	(propositions notNil and: [ propositions isOpen ]) ifTrue: [ propositions close ].
+	propositions := nil.
 	session etude journal oublierObservateur: self.
 	session fermer.
 	session := nil.
@@ -506,7 +517,7 @@ EbiosRMFenetrePrincipale >> rafraichirEtude [
 	mention := session etude mention.
 	bandeau
 		label: (mention ifNil: [ 'MENTION DE PROTECTION À CHOISIR' ] ifNotNil: [ mention asUppercase ]) , '   ·   Étude « '
-			, (session etude nom ifNil: [ '' ]) , ' »   ·   version ' , session etude version.
+			, (session etude nom ifNil: [ '' ]) , ' »   ·   version ' , session etude version , self texteDesPropositions.
 	self titreDeFenetre: session titre , (session estModifiee ifTrue: [ ' *' ] ifFalse: [ '' ]) , ' – ' , EbiosRMProduit nom.
 	self rafraichirEtat
 ]
@@ -591,7 +602,7 @@ EbiosRMFenetrePrincipale >> exportation [
 		               mention: (etude mention ifNil: [ '' ])
 		               version: etude version.
 	exportation sujet: page sujetExport.
-	exportation ajouterTous: page contenusExport.
+	exportation ajouterTous: page contenusExportMarques.
 	exportation onglet: page ongletAffiche.
 	^ exportation
 ]
@@ -604,6 +615,14 @@ EbiosRMFenetrePrincipale >> importer [
 	^ (page ifNotNil: [ page modeleImport ])
 		  ifNil: [ EbiosRMMessage afficher: (page ifNil: [ 'Cette page n''a rien à importer.' ] ifNotNil: [ page raisonSansImport ]) titre: 'Importer' ]
 		  ifNotNil: [ :modele | EbiosRMDemandeImport importerDans: modele ]
+]
+
+{ #category : 'actions' }
+EbiosRMFenetrePrincipale >> importerTableaux [
+	"Import a file that fills several tables at once (J66): preview, then one action that one undo takes back."
+
+	session ifNil: [ ^ self ].
+	^ EbiosRMDemandeImport importerTableauxDans: session etude
 ]
 
 { #category : 'actions' }
@@ -708,4 +727,84 @@ EbiosRMFenetrePrincipale >> baseDesNouvellesEtudes [
 		  do: [ :e |
 			  EbiosRMMessage afficher: e messageText , ' La nouvelle étude commence avec la base fournie.' titre: 'Base de connaissances'.
 			  EbiosRMBaseConnaissances fournie ]
+]
+
+{ #category : 'actions' }
+EbiosRMFenetrePrincipale >> demanderAUnRobot [
+	"Prepare a request to copy to a conversational robot, on the current activity if it has one (J68)."
+
+	session ifNil: [ ^ self ].
+	^ EbiosRMFenetreRobot ouvrirPour: session etude activite: self activite
+]
+
+{ #category : 'actions' }
+EbiosRMFenetrePrincipale >> montrerPropositions [
+	"What a robot proposed and the user has not validated yet (J71)."
+
+	session ifNil: [ ^ self ].
+	session etude propositions ifEmpty: [ ^ EbiosRMMessage afficher: 'Aucune proposition de robot n''attend votre validation.' titre: 'Propositions à valider' ].
+	(propositions notNil and: [ propositions isOpen ]) ifTrue: [
+		propositions window activate.
+		^ propositions ].
+	^ propositions := EbiosRMFenetrePropositions ouvrirPour: session etude aller: [ :proposition |
+		  self pageQuittable ifTrue: [
+			  self aller: proposition activite.
+			  page montrerElement: proposition element ] ]
+]
+
+{ #category : 'actions' }
+EbiosRMFenetrePrincipale >> reprendreReponse [
+	"Paste the answer of a robot, or open it, then take or leave each proposition (J71)."
+
+	session ifNil: [ ^ self ].
+	^ EbiosRMFenetreReponse
+		  ouvrirPour: session etude
+		  activite: self activite
+		  modele: [ :code | self modelePourReponse: code ]
+		  apres: [ :code :phrase |
+			  self aller: code.
+			  EbiosRMMessage afficher: phrase titre: 'Reprendre la réponse d''un robot' ]
+]
+
+{ #category : 'private' }
+EbiosRMFenetrePrincipale >> modelePourReponse: unCode [
+	"The import of the page of the activity unCode, now shown, or a text that tells why there is none."
+
+	self activite = unCode ifFalse: [
+		self pageQuittable ifFalse: [ ^ 'Terminez d''abord la saisie en cours dans la page.' ].
+		self aller: unCode ].
+	^ page modeleImportReponse ifNil: [ page raisonSansImport ]
+]
+
+{ #category : 'private' }
+EbiosRMFenetrePrincipale >> texteDesPropositions [
+	"In the band: what a robot proposed and the user has not validated yet (J71); Étude > « Propositions à valider… » lists it."
+
+	| nombre |
+	nombre := session etude propositions size.
+	nombre = 0 ifTrue: [ ^ '' ].
+	^ '   ·   ' , nombre printString , (nombre = 1 ifTrue: [ ' proposition' ] ifFalse: [ ' propositions' ]) , ' de robot à valider'
+]
+
+{ #category : 'actions' }
+EbiosRMFenetrePrincipale >> terminerSaisie [
+	"Take the input in progress, as when its field loses the keyboard: a shortcut does not take it away."
+
+	page ifNotNil: [ page terminerSaisie ]
+]
+
+{ #category : 'initialization' }
+EbiosRMFenetrePrincipale >> garderLesRaccourcis: aWindowPresenter [
+	"Every window of Pharo has its own Ctrl+W (« Meta + W »), « close this window », which does nothing here. Beside ours, the one done depended on the order of a Set, so on the build: Ctrl+W did nothing in W5."
+
+	| morph raccourcis |
+	morph := aWindowPresenter adapter ifNotNil: [ :a | a widget ].
+	(morph isKindOf: SystemWindow) ifFalse: [ ^ self ].
+	(morph kmDispatcher targets anySatisfy: [ :each | each category name = #WindowShortcuts ]) ifTrue: [ morph detachKeymapCategory: #WindowShortcuts ].
+	raccourcis := morph kmDispatcher directKeymaps.
+	(raccourcis allEntries keymaps select: [ :each | each shortcut = PharoShortcuts current closeWindowShortcut ]) do: [ :each | raccourcis removeKeymapEntry: each ].
+	"The two are equal for Pharo: both are gone, ours comes back."
+	morph bindKeyCombination: $w ctrl toAction: [
+		self terminerSaisie.
+		self fermerEtude ]
 ]

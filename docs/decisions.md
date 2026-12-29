@@ -22,6 +22,8 @@ Les décisions D1 à D11, prises avec l'utilisateur, sont dans le plan de dével
 
 ## T4 – Pharo 14 build 803 et machine virtuelle 12.0.8-beta (J02)
 
+> Build 830 depuis le 29/12/2026 (T78). La machine virtuelle ne change pas.
+
 - **Image** : Pharo 14 plutôt que 13, car les deux passent leurs tests et la 14 sera maintenue plus longtemps. Le build 803 (10/12/2026) apporte des corrections faites après la 14.0.0, dont une sur le rendu de la fenêtre au redémarrage d'une image. Il précède la refonte des dépréciations fusionnée le 12/12/2026, trop récente.
 - **Machine virtuelle** : 12.0.8-beta, malgré son étiquette. C'est celle que pharo.org distribue comme stable pour Pharo 14, et la 10.3.13 relit faux certains grands entiers négatifs.
 - **Bibliothèques** : celles de l'image, sans version chargée à part.
@@ -657,3 +659,105 @@ Trouvé par la recette de l'atelier 1, saisie au clavier dans le paquet (`outils
 
 - **SHA-1, pas SHA-256** : la bibliothèque Git de Pharo (libgit2 1.4) ne lit pas les dépôts au format SHA-256. Un premier dépôt public, créé dans ce format, ne se chargeait pas depuis Pharo ; il a été recréé. Le format d'un dépôt existant ne se change pas.
 - **Vérifié depuis le dépôt public** : `github://DEPOT:main/src` charge l'application dans une image neuve. L'adresse exacte est dans le `README.md`.
+
+## T78 – Pharo 14 build 830 (J60, 29/12/2026)
+
+- **Image** : build 830 du 22/12/2026. Il contient la refonte des dépréciations écartée en T4 ; nos tests passent avec elle.
+- **Machine virtuelle** : toujours la 12.0.8-beta, dernière publiée. Les bibliothèques en retard et le tri des failles (31/03/2027) restent donc tels quels.
+- **`EntryCompletion` n'est plus modifiée** : son plantage (fiche 014) est corrigé dans Pharo. Nos ajouts sont passés dans notre sous-classe `EbiosRMCompletion` : largeur, bord droit, effacement complet et placement. Pharo oublie le cadre de la liste quand il la raccourcit, et elle recouvre alors le haut du champ.
+- **Restent 16 méthodes de Pharo corrigées** : leur texte d'origine est identique dans les builds 803 et 830.
+
+## T79 – Fin de la phase 9 (J65, 29/12/2026)
+
+- **Trois prototypes gardés** pour la V2 : échange avec un robot (J62), glisser-déposer (J63), rapport Word écrit par l'application (J64).
+- **Pas de signature Windows, et pas de demande à SignPath** (choix de l'utilisateur) : le programme livré est celui de la machine virtuelle Pharo, un refus était probable. Le guide expliquera l'avertissement (J82).
+
+## T80 – Import de plusieurs tableaux liés (J66, 29/12/2026)
+
+- **Tout ou rien** : une erreur arrête l'import, car d'autres éléments peuvent dépendre de celui qui est refusé. L'import dans une page (J24) garde sa règle : les lignes justes passent.
+- **Liens par nom** : un fichier écrit à la main ou par un robot ne connaît pas les références que l'étude donnera. Les références de l'étude ouverte sont admises aussi.
+- **Ce qui est déjà dans l'étude ne change pas** : pas de choix « mettre à jour » pour l'instant ; l'import dans une page le propose.
+- **Une seule description** (`EbiosRMSchemaLie`) pour lire et écrire : l'aller et retour sur l'exemple du guide vérifie les deux.
+- **Même format que les réponses des robots** (J62).
+
+## T81 – Imports des pages 1a, 2b, 2c, 3b, 3c, 5a et 5b (J67, 29/12/2026)
+
+- **Le tableau est reconnu à ses colonnes**, pas à l'onglet affiché. Un tableau calculé (cadre, couverture, classes d'acceptation) est refusé, avec la liste de ceux que la page importe.
+- **Une valeur calculée n'est jamais importée** : gravité, vraisemblance, pertinence ou stratégie ne le sont que suivies de « (forcée) » ou « (choisie) », comme l'export les écrit. L'aperçu le dit.
+- **Rien n'est créé à moitié** : les évaluations, les priorités, les cibles et les stratégies complètent des éléments déjà dans l'étude ; une ligne qui n'en trouve pas est en erreur et dit dans quelle activité les importer. Pour ces tableaux, l'aperçu propose d'abord la mise à jour.
+- **Le nom compte plus que la référence** : `SR1 / OV1` d'une autre étude est un autre couple. Quand le fichier donne le nom, il est vérifié. Une liste de références seules (`R1, R3`) ne peut pas l'être : pour passer d'une étude à une autre, l'import de plusieurs tableaux (T80) est plus sûr.
+- **Clé à deux colonnes** quand le nom ne suffit pas : mesure et partie prenante (3c), étape et atelier (1a), scénario et objectif visé (3b). Une étape dont la date change reste la même.
+- **Un seul risque par scénario ou par chemin** : un second, sous un autre nom, est refusé.
+- **L'export des chemins (3b) donne le nom du scénario**, plus seulement sa référence.
+
+## T82 – Préparer une demande à un robot (J68, 29/12/2026)
+
+- **Rien de l'étude au départ**, pas même son nom ni l'échelle de gravité, que l'utilisateur peut avoir modifiée. Les descriptions ont leur propre case : elles en disent souvent plus que les noms.
+- **La réponse demandée suit les cases** : sans les valeurs métier, le champ qui les désigne n'est pas demandé, sinon le robot inventerait des références. La fenêtre dit ce qui manquera.
+- **Copier, c'est exporter** : dès qu'un élément de l'étude est dans le texte, la mention de protection le précède ; sans mention choisie, « Copier » est grisé.
+- **Texte montré = texte copié**, non modifiable à la main ; un champ à part reçoit ce que l'utilisateur ajoute. Ce champ n'est pas enregistré dans l'étude.
+- **Format de la réponse** : celui de l'import de plusieurs tableaux (T80). Un test relit le modèle donné au robot.
+- **Une demande par activité**, décrite par une méthode : J69 et J70 ajoutent les autres.
+
+## T83 – Demandes des ateliers 1 et 2 (J69, 29/12/2026)
+
+- **Cinq activités** : 1b, 1c, 1d, 2a, 2b. Pas de demande en 1a (le cadre appartient à l'organisation) ni en 2c (le choix des couples est une décision de l'atelier).
+- **Écarts du socle (1d)** : le robot ne peut pas les connaître. Il propose des exigences à vérifier, avec la question à poser, sans dire si elles sont appliquées, et sans recopier le texte d'un guide ou d'une norme.
+- **Évaluation (2b)** : la pertinence n'est pas demandée, l'application la calcule.
+- **Deux chemins de reprise** : l'import de plusieurs tableaux pour ce qui se crée (1b, 1c, 2a, 3b), l'import de la page pour ce qui complète (1d, 2b).
+- **Étude d'essai inédite** : `EbiosRMExempleRegie`, une régie des eaux inventée. L'exemple du guide est public, un robot peut l'avoir lu.
+
+## T84 – Demandes des ateliers 3 à 5 (J70, 29/12/2026)
+
+- **Sept activités** : 3a, 3b, 3c, 4a, 4b, 5b, 5c. Pas de demande en 5a (les risques découlent des scénarios) ni en 5d (le cadre de suivi appartient à l'organisation).
+- **Ce que l'application calcule n'est pas demandé** : niveau de dangerosité (3a), vraisemblance des scénarios (4b en méthodes standard et avancée), niveau de risque (5c).
+- **4a reste au niveau de la méthode** : ce que fait l'attaquant, sans outil, commande ni procédure. Seuls les chemins sans scénario opérationnel sont proposés.
+- **4b suit la méthode de l'étude** : probabilité seule (standard), probabilité et difficulté (avancée), vraisemblance des modes opératoires (expresse).
+- **Deux imports ajoutés** pour reprendre ces réponses : la cotation (4b) et les niveaux résiduels avec les fiches (5c). Une action, un mode ou un risque absent de l'étude est refusé, rien n'est créé. Une case vide n'efface pas une cote.
+- **Une règle du socle se lit comme un fait** : la demande la cite entre guillemets, suivie de « non respectée ou non vérifiée ».
+- **Couples (3b)** : ceux qui sont retenus ; tous, si aucun ne l'est encore.
+
+## T85 – Reprendre la réponse d'un robot (J71, 29/12/2026)
+
+- **Schéma 2 du format** : l'étude garde la liste de ce qui reste à valider (`propositions`). Une étude de la 1.0 se convertit à l'ouverture ; la 1.0 refuse une étude enregistrée par la 1.1, avec un message.
+- **Une marque à part, pas un champ de chaque élément** : elle vaut pour une activité (un couple proposé en 2a, puis évalué en 2b), part avec son élément, et n'apparaît pas dans les activités modifiées d'une version.
+- **Une proposition en erreur n'arrête pas les autres**, à l'inverse de l'import d'un fichier (T80) : l'utilisateur choisit déjà ligne par ligne. Ce qui dépend d'une proposition écartée ou en erreur ne peut pas être repris.
+- **Tolérant sur la forme** : texte autour du JSON, encadré de code, virgule de trop, espaces insécables. **Strict sur le contenu.** Une réponse coupée est refusée, jamais lue à moitié.
+- **Modifier un élément ne le valide pas** : seule l'action « Valider » le fait.
+- **Astérisque** à l'écran et dans les documents HTML ; un fichier CSV garde les références nues, pour se réimporter, et les nomme dans son en-tête. Une image PNG et la recopie d'un élément dans une autre activité ne portent pas la marque.
+- **Nombre dans le bandeau** plutôt qu'un bouton : un bouton masqué puis montré ne reprend pas sa taille.
+
+## T86 – Base de connaissances écrite depuis une étude (J72, 29/12/2026)
+
+- **Tout ce qu'une nouvelle étude reprend** : listes, critères et grilles. Ni le nom de l'étude ni sa mention ; un message rappelle de relire les textes avant de diffuser le fichier.
+- **Champ `phase` ajouté aux actions**, facultatif : sans lui, une action rangée dans une autre phase que sa catégorie la perdait. La version du fichier reste 1, car la 1.0 ignore ce champ.
+- **Rien d'un robot sans validation** : un fichier de base ne porte pas de marque « à valider ». L'écriture est donc refusée tant qu'il reste des propositions dans ces listes.
+- **Robot : même chemin que les autres demandes** (T82, T85), sur l'étude ouverte. L'import de plusieurs tableaux lit pour cela les listes de la base ; son export ne les écrit pas.
+- **Textes originaux demandés au robot** : ni fiches méthode de l'ANSSI, ni norme, ni base publiée. Rien ne garantit qu'il obéisse : c'est à relire.
+
+## T87 – Version 1.1.0 (J73, 29/12/2026)
+
+- **Chapitre 6 du guide sur les robots**, avant « Protéger vos études » (devenu le chapitre 7) : la confidentialité vient en premier, les limites sont dites sans détour.
+- **La demande collée à la place de la réponse est refusée** : elle reste dans le presse-papiers, et son exemple se lisait comme une réponse. Une conversation entière, demande et réponse, est acceptée.
+- **Recette du robot sans robot** : la réponse est écrite dans le script. La qualité des réponses se juge à part (J69, J70).
+
+## T88 – Demandes corrigées après les réponses des robots (J69, J70, 29/12/2026)
+
+- **Consigne commune** : « Hypothèse : » pour un fait supposé vrai, « À préciser : » pour une information qui manque ; les robots confondaient les deux. Dans les phrases, le nom d'un élément et non sa référence, qui peut changer.
+- **Aucun niveau dans le modèle de réponse** : un robot peut garder la valeur d'exemple. Un modèle recopié tel quel est maintenant refusé à l'import.
+- **4a dit qui suit chaque chemin**, et dans quel but : sans cela, un ancien agent et un groupe de rançonneurs recevaient les mêmes actions.
+- **3a donne la valeur à mettre quand on ne sait pas** (maturité 1, confiance 2) au lieu de « le niveau qui expose le plus », mal compris ; l'équipe qui exploite l'objet étudié n'est pas une partie prenante.
+- **1b à 5c, règles précisées** : pas de recouvrement (1b), conséquences indirectes (1c), règle vérifiable (1d), objectif sans technique et tiers dont l'accès est volé (2a), un seul événement redouté par chemin (3b), critère nommé (3c), écart du socle (4b), mesure propre à chaque risque (5b), détection à temps (5c).
+- **Base fournie** : la catégorie « Prestataire ou partenaire » ne dit plus « ou qu'il se fait voler ». Un tiers dont l'accès est volé est une partie prenante, pas une source de risque. Les études existantes gardent leur texte.
+- **Import de plusieurs tableaux** : les espaces au début et à la fin des textes sont retirées.
+
+## T89 – Corrections de W5 (J73, 29/12/2026)
+
+- **Ce qu'une page exporte, elle le relit** : un niveau s'écrit « G3 – Grave » et se relit ainsi. Un test passe désormais par toutes les pages et tous les onglets qui importent.
+- **Un raccourci valide la saisie en cours**, comme un clic ailleurs : Ctrl+S enregistre ce qui est à l'écran, dans un champ comme dans une cellule. Une saisie refusée reste en rouge, comme avant.
+- **Un seul Ctrl+W par fenêtre** : celui de Pharo est retiré de la fenêtre principale. Deux raccourcis égaux au même endroit se départagent au hasard de la fabrication.
+
+## T90 – Corrections de W5b (J73, 29/12/2026)
+
+- **Une valeur forcée montre toujours ce que donne le calcul** : ce texte a sa propre ligne, sous la valeur, en 3b et en 4b. À côté, il était coupé à la taille de fenêtre par défaut.
+- **Le tableau des versions passe à la ligne**, comme les autres tableaux.

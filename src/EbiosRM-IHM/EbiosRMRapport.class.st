@@ -64,7 +64,7 @@ EbiosRMRapport >> contenusDe: unCode [
 	page := EbiosRMPage pour: unCode session: session.
 	^ [
 	  page listesExportees do: [ :liste | liste montrerColonnesRemplies ].
-	  page contenusExport ] ensure: [ page liberer ]
+	  page contenusExportMarques ] ensure: [ page liberer ]
 ]
 
 { #category : 'writing' }
@@ -139,6 +139,7 @@ EbiosRMRapport >> presentation [
 	lignes := OrderedCollection new.
 	lignes add: 'Méthode EBIOS Risk Manager (ANSSI) – étude en version ' , self etude version , ', rapport du ' , (EbiosRMRegleSaisie texteDeDate: date) , '.'.
 	lignes add: 'Mention de protection : ' , (self etude mention ifNil: [ 'à choisir' ]) , '.'.
+	self etude propositions ifNotEmpty: [ :toutes | lignes add: 'Proposé par un robot, pas encore validé : ' , toutes size printString , ' élément(s), marqués * et listés dans chaque activité.' ].
 	vides := self titresDe: [ :f | f contenu estVide and: [ f etat not ] ].
 	ecartees := self titresDe: [ :f | f contenu estVide not and: [ f etat not ] ].
 	vides ifNotEmpty: [ lignes add: 'Non renseigné dans l''étude : ' , (' ; ' join: vides) , '.' ].

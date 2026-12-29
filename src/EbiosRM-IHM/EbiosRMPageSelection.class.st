@@ -422,16 +422,10 @@ EbiosRMPageSelection >> rafraichir [
 			 ifEmpty: [ 'Aucun couple SR/OV : ils se saisissent dans l''activité 2a.' ]
 			 ifNotEmpty: [
 				 retenus printString , ' couple(s) retenu(s) sur ' , couples size printString
-				 , ' ; le guide en juge 3 à 6 généralement suffisants.' ]).
+				 , ' (guide : 3 à 6 en général).' ]).
 	retenirPertinents enabled: (couples anySatisfy: [ :c | c retenu not and: [ c rangPertinence >= 2 ] ]).
 	self rafraichirRadar.
 	self rafraichirGrille
-]
-
-{ #category : 'importing' }
-EbiosRMPageSelection >> raisonSansImport [
-
-	^ 'Les couples SR/OV s''importent dans l''activité 2a, « Identifier les sources de risque et les objectifs visés ».'
 ]
 
 { #category : 'accessing' }
@@ -454,4 +448,56 @@ EbiosRMPageSelection >> retenirPertinents [
 EbiosRMPageSelection >> retenirPertinentsBouton [
 
 	^ retenirPertinents
+]
+
+{ #category : 'importing' }
+EbiosRMPageSelection >> modeleImport [
+
+	^ self importsParmi: { self modeleImportSelection. self modeleImportRapprochement }
+]
+
+{ #category : 'importing' }
+EbiosRMPageSelection >> modeleImportSelection [
+
+	| modele nonRetenu |
+	nonRetenu := 'Non retenu'.
+	modele := self modeleImportCouples: 'Importer la sélection des couples SR/OV'.
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Priorité'
+			 regle: (EbiosRMRegleSaisie parmi: (EbiosRMCouple priorites copyWith: nonRetenu))
+			 lire: [ :c | self class textePriorite: c ]
+			 ecrire: [ :c :v | v ifNotNil: [ c priorite: (v = nonRetenu ifTrue: [ nil ] ifFalse: [ v ]) ] ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Motif du choix' regle: EbiosRMRegleSaisie texte lire: [ :c | c motifChoix ] ecrire: [ :c :v | c motifChoix: v ]).
+	modele ignorer: #( 'Pertinence' 'Catégorie de source' 'Catégorie d''objectif' ).
+	^ modele
+]
+
+{ #category : 'importing' }
+EbiosRMPageSelection >> modeleImportRapprochement [
+	"The grid: a cross links the feared event of the row to the couple of the column; an empty cell changes nothing. The heading of a couple tells its priority and its severity, that may have changed: only its references count."
+
+	| etude modele |
+	etude := self etude.
+	modele := EbiosRMModeleImport titre: 'Importer le rapprochement des événements et des couples' racine: etude.
+	modele colonne: (EbiosRMColonneImport nom: 'Événement redouté' regle: EbiosRMRegleSaisie texte obligatoire lire: [ :e | self texteEvenement: e ] ecrire: [ :e :v |  ]).
+	self couplesRetenus do: [ :couple |
+		| designation |
+		designation := EbiosRMColonneImport normaliser: couple designationCourte.
+		modele colonne: ((EbiosRMColonneImport
+				  nom: couple designationCourte
+				  regle: (EbiosRMRegleSaisie parmi: #( 'X' ))
+				  lire: [ :e | (couple evenements identityIncludes: e) ifTrue: [ 'X' ] ifFalse: [ nil ] ]
+				  ecrire: [ :e :v |
+					  (v notNil and: [ (couple evenements identityIncludes: e) not ]) ifTrue: [ couple evenements: (couple evenements copyWith: e) ] ])
+				 reconnaitreSi: [ :nom |
+					 | debut suivant |
+					 debut := nom findString: designation.
+					 suivant := nom at: debut + designation size ifAbsent: [ Character space ].
+					 debut > 0 and: [ suivant isDigit not ] ];
+				 yourself) ].
+	modele cle: 'Événement redouté'.
+	modele ignorer: #( 'Gravité' ).
+	modele existants: [ etude evenementsRedoutes ] creer: [ nil ] ajouter: [ :e |  ].
+	modele sansCreation: 'Cet événement n''est pas dans l''étude, ou y porte un autre nom : les événements redoutés s''importent dans l''activité 1c.'.
+	^ modele
 ]

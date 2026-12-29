@@ -81,6 +81,7 @@ EbiosRMExportation >> ecrireCsv: unTableau dans: aFileReference [
 		add: { 'Date'. self texteDate };
 		add: { 'Tableau'. unTableau titre }.
 	unTableau note ifNotNil: [ :texte | entete add: { 'Filtre'. texte } ].
+	unTableau referencesAValider ifNotEmpty: [ :references | entete add: { 'Proposé par un robot, à valider'. ', ' join: references } ].
 	entete add: #(  ).
 	EbiosRMExportCsv ecrire: entete , unTableau lignesCsv dans: aFileReference
 ]

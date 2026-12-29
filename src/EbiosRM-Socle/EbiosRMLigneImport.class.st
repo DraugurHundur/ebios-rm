@@ -145,3 +145,16 @@ EbiosRMLigneImport >> valeurs [
 
 	^ valeurs
 ]
+
+{ #category : 'accessing' }
+EbiosRMLigneImport >> element: unElement [
+	"The element just created for me."
+
+	element := unElement
+]
+
+{ #category : 'accessing' }
+EbiosRMLigneImport >> ajouterRemarque: unTexte [
+
+	remarque := self remarque isEmpty ifTrue: [ unTexte ] ifFalse: [ self remarque , ' ; ' , unTexte ]
+]

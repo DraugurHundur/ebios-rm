@@ -26,7 +26,7 @@ EbiosRMPageVersions >> defaultLayout [
 		  borderWidth: 3;
 		  add: (self newLabel label: self titre; displayBold: [ :x | true ]; yourself) expand: false;
 		  add: synthese;
-		  add: (SpBoxLayout newLeftToRight add: nouvelle expand: false; yourself) expand: false;
+		  add: (SpBoxLayout newLeftToRight add: nouvelle width: 270; yourself) expand: false;
 		  yourself
 ]
 

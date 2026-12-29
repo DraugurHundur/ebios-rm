@@ -323,3 +323,85 @@ EbiosRMPage >> ongletAffiche [
 
 	^ ongletsSuivis ifNotNil: [ :onglets | onglets selectedPage ifNotNil: [ :page | page title ] ]
 ]
+
+{ #category : 'importing' }
+EbiosRMPage >> importsParmi: desModeles [
+	"What « Importer dans la page… » fills when the page has several tables: the columns of the file choose (J67)."
+
+	^ EbiosRMModelesImport titre: 'Importer dans l''activité ' , code modeles: desModeles
+]
+
+{ #category : 'importing' }
+EbiosRMPage >> modeleImportCouples: unTitre [
+	"The couples of the study, found by their references (« SR1 / OV1 »), to complete them; the names are checked."
+
+	| etude modele |
+	etude := self etude.
+	modele := EbiosRMModeleImport titre: unTitre racine: etude.
+	modele colonne: (EbiosRMColonneImport nom: 'Couple' regle: EbiosRMRegleSaisie texte obligatoire lire: [ :c | c designationCourte ] ecrire: [ :c :v |  ]).
+	modele colonne: (EbiosRMColonneImport verification: 'Source de risque' lire: [ :c | EbiosRMPageSources texteDeSource: c source ]).
+	modele colonne: (EbiosRMColonneImport verification: 'Objectif visé' lire: [ :c | c libelle ]).
+	modele cle: 'Couple'.
+	modele existants: [ etude couples ] creer: [ nil ] ajouter: [ :c |  ].
+	modele sansCreation: 'Ce couple n''est pas dans l''étude : les couples SR/OV s''importent dans l''activité 2a.'.
+	^ modele
+]
+
+{ #category : 'importing' }
+EbiosRMPage >> modeleImportReponse [
+	"What the answer of a robot completes (J71), whatever the tab shown."
+
+	^ self modeleImport
+]
+
+{ #category : 'exporting' }
+EbiosRMPage >> contenusExportMarques [
+	"#contenusExport, where what a robot proposed and the user has not validated yet is marked, then listed (J71)."
+
+	| contenus aValider references |
+	contenus := self contenusExport.
+	self etude propositions ifEmpty: [ ^ contenus ].
+	references := (self etude propositions collect: [ :p | p element ]) select: [ :e | (e respondsTo: #reference) and: [ e reference notNil ] ] thenCollect: [ :e | e reference ].
+	contenus do: [ :c | (c isKindOf: EbiosRMContenuTableau) ifTrue: [ c aValider: references ] ].
+	aValider := self etude propositionsDe: code.
+	(contenus isEmpty or: [ aValider isEmpty ]) ifTrue: [ ^ contenus ].
+	^ contenus asArray , { (EbiosRMContenuTableau
+		   titre: 'Propositions à valider (' , code , ')'
+		   entetes: #( 'Proposé par un robot, pas encore validé' )
+		   lignes: (aValider collect: [ :p | { p element designation } ])) }
+]
+
+{ #category : 'actions' }
+EbiosRMPage >> terminerSaisie [
+	"Take what is being typed in a field or a cell of mine; what a rule refuses stays, framed in red."
+
+	self allPresenters do: [ :each |
+		((each isKindOf: EbiosRMTableau) or: [ each isKindOf: EbiosRMChampTexte ]) ifTrue: [ each terminerSaisie ] ]
+]
+
+{ #category : 'actions' }
+EbiosRMPage >> montrerElement: unElement [
+	"Select the row of unElement in the first table that shows it, in the tab shown, else in another. Answer whether there is one."
+
+	| depart |
+	ongletsSuivis ifNil: [ ^ self montrerElement: unElement dans: self ].
+	depart := ongletsSuivis selectedPage.
+	({ depart } , (ongletsSuivis pages reject: [ :each | each == depart ])) do: [ :onglet |
+		onglet ifNotNil: [
+			ongletsSuivis selectedPage == onglet ifFalse: [ ongletsSuivis selectPage: onglet ].
+			(onglet activePresenter ifNotNil: [ :presenter | self montrerElement: unElement dans: presenter ]) == true ifTrue: [ ^ true ] ] ].
+	depart ifNotNil: [ ongletsSuivis selectPage: depart ].
+	^ self montrerElement: unElement dans: self
+]
+
+{ #category : 'private' }
+EbiosRMPage >> montrerElement: unElement dans: unPresenter [
+
+	({ unPresenter } , unPresenter allPresenters asArray) do: [ :each |
+		((each isKindOf: EbiosRMTableau) and: [ each items includes: unElement ]) ifTrue: [
+			each
+				choisirLigne: unElement;
+				montrer: unElement.
+			^ true ] ].
+	^ false
+]

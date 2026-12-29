@@ -44,7 +44,7 @@ Le fichier `SHA256SUMS` fourni avec les archives donne leur empreinte. Une empre
 
 Pour mettre à jour, décompressez la nouvelle archive dans un autre dossier. Vos études ne sont pas dans le dossier de l'application : elles restent où vous les avez enregistrées.
 
-Pour désinstaller, supprimez le dossier de l'application, puis le dossier de réglages indiqué au [chapitre 6](#protéger-vos-études).
+Pour désinstaller, supprimez le dossier de l'application, puis le dossier de réglages indiqué au [chapitre 7](#protéger-vos-études).
 
 # 2. Se repérer
 
@@ -163,6 +163,8 @@ Une base est un fichier JSON : catégories, actions élémentaires, aide à la c
 
 - **Choisir une base…** : les nouvelles études de ce poste commencent avec elle. **Base fournie** revient à celle de l'application.
 - **Ajouter une base…** : complète l'étude ouverte. Ce qui porte déjà le même nom est gardé ; les critères et les grilles ne changent pas.
+- **Écrire une base…** : enregistre les listes, les critères et les grilles de l'étude ouverte, pour d'autres études. Ni le nom de l'étude ni sa mention n'y figurent, mais vos textes si : relisez-la avant de la diffuser.
+- **Avec un robot** (menu Étude > Demander à un robot) : trois demandes complètent les catégories (2a), les actions élémentaires (4a) et l'aide à la cotation (4b). Reprenez la réponse, validez ce que vous gardez, puis écrivez la base.
 - **Compléter la base**, en 4a et 4b : ajoute les actions ou l'aide à la cotation qui manquent.
 
 ## Faire évoluer l'étude
@@ -172,10 +174,52 @@ Une base est un fichier JSON : catégories, actions élémentaires, aide à la c
 # 5. Échanger avec d'autres outils
 
 - **Exporter la page** (Ctrl+E) : en HTML pour lire et imprimer, en CSV pour un tableur, en PNG pour les cartes et les graphes. L'export suit les filtres et les colonnes affichés, et le dit.
-- **Importer dans la page** (menu Fichier) : un fichier CSV ou JSON, dont les colonnes portent les mêmes titres que l'export. Un aperçu montre ce qui sera ajouté, modifié ou refusé avant toute modification.
+- **Importer dans la page** (menu Fichier) : un fichier CSV ou JSON, dont les colonnes portent les mêmes titres que l'export. Un aperçu montre ce qui sera ajouté, modifié ou refusé avant toute modification. Presque tous les tableaux de saisie s'importent ainsi, dont le plan de traitement (5b) ; l'application reconnaît le tableau à ses colonnes. Les valeurs calculées sont ignorées. Une colonne qui ne contient que des références (`R1, R3`) suppose que ce sont celles de l'étude ouverte.
+- **Importer plusieurs tableaux** (menu Fichier) : un seul fichier JSON remplit plusieurs pages, avec les liens entre leurs éléments. S'il contient une erreur, rien n'est importé, et l'aperçu dit où elle est. Ce qui est déjà dans l'étude ne change pas. Le format est décrit dans `docs/format-fichier.md`, avec les sources du projet.
 - **Imprimer** : préférez **Edge** ou **Chrome**. Firefox imprime aussi la mention sur chaque page, mais pas les numéros.
 
-# 6. Protéger vos études {#protéger-vos-études}
+# 6. Se faire aider par un robot conversationnel
+
+Un robot conversationnel (ChatGPT, Claude, Copilot, Gemini, Le Chat, Lumo…) peut proposer des événements redoutés, des scénarios ou des mesures. L'application prépare la question et reprend la réponse. **Elle n'est reliée à aucun robot et n'envoie rien** : c'est vous qui copiez et collez. Vous pouvez très bien vous en passer.
+
+## Avant de commencer : la confidentialité
+
+> **Ce que vous collez dans un robot en ligne sort de votre organisme.** Une étude décrit vos points faibles. Vérifiez que votre organisme autorise ce robot pour la mention de protection de l'étude ; dans le doute, ne lui donnez rien de l'étude.
+
+- **Au départ, la demande ne contient rien de votre étude**, pas même son nom. Vous cochez ce que vous donnez, et la fenêtre montre le texte exact qui sera copié. Relisez-le.
+- Donnez le minimum : « une entreprise de distribution de 200 personnes » suffit souvent. Évitez les noms de personnes, de clients, de produits et de lieux.
+- Un robot installé sur vos propres serveurs évite cette sortie, si votre organisme en propose un.
+
+## Demander
+
+1. Menu **Étude > Demander à un robot…**, puis choisissez la demande : biens supports, événements redoutés, règles du socle, sources de risque, parties prenantes, scénarios, cotation, mesures, risques résiduels.
+2. Cochez les éléments à donner et décrivez le contexte en quelques lignes. La fenêtre dit ce que la réponse perdra sans les éléments laissés de côté.
+3. **Copier**, puis collez dans une **nouvelle conversation** de votre robot.
+
+Trois autres demandes complètent la base de connaissances : catégories (2a), actions élémentaires (4a) et aide à la cotation (4b).
+
+## Reprendre la réponse
+
+1. Copiez toute la réponse du robot. Le texte qui entoure le JSON ne gêne pas.
+2. Menu **Étude > Reprendre la réponse d'un robot…**, vérifiez la demande choisie en haut, puis **Coller** et **Lire la réponse**.
+3. Lisez chaque proposition en entier sous le tableau, et décochez celles que vous écartez. Celles qui sont en erreur ne seront pas importées : la colonne « Remarque » dit pourquoi.
+4. **Importer**. **Annuler** (Ctrl+Z) retire tout d'un seul coup.
+
+Si la réponse est coupée ou illisible, l'application le dit. Demandez au robot de la refaire, avec moins d'éléments.
+
+## Valider
+
+Ce qui vient d'un robot porte un astérisque dans les tableaux, les exports CSV le nomment dans leur en-tête, et le rapport dit combien de propositions restent à valider. L'astérisque ne disparaît que lorsque vous validez : menu **Étude > Propositions à valider…**. Corriger une proposition ne la valide pas.
+
+## Ce qu'il faut savoir
+
+- **Un robot se trompe avec assurance.** Il peut inventer un accès, un contrat ou une vulnérabilité. Les demandes lui font écrire « Hypothèse : » devant ce qu'il suppose et « À préciser : » devant ce qu'il faut demander, mais il l'oublie parfois.
+- **Il propose ce qui est courant.** Ce qui est propre à votre organisme, donc souvent le plus important, viendra des participants. Montrez-leur ses propositions après leurs propres idées, pas avant.
+- **La gravité, la cotation et la stratégie de traitement sont des décisions.** Prenez ses valeurs pour des points de départ, et sachez les expliquer. La cotation des actions (4b) arrive sans explication : demandez-la au robot dans la même conversation.
+- La même demande donne des réponses différentes d'un robot et d'un jour à l'autre.
+- Ses textes peuvent reprendre ceux d'autrui : relisez-les avant de diffuser une base de connaissances.
+
+# 7. Protéger vos études {#protéger-vos-études}
 
 Une étude décrit vos points faibles. Traitez-la comme un document sensible, selon les règles de votre organisme et la mention que vous avez choisie.
 
@@ -206,7 +250,7 @@ La copie de secours contient toute l'étude, sans chiffrement. Elle disparaît q
 
 Le dossier de réglages ne contient rien de vos études, hormis des noms de fichiers et de dossiers. Relisez le journal avant de l'envoyer à quelqu'un : un message d'erreur peut citer un nom de fichier.
 
-# 7. En cas de problème
+# 8. En cas de problème
 
 | Situation | Que faire |
 | --- | --- |
@@ -219,7 +263,7 @@ Le dossier de réglages ne contient rien de vos études, hormis des noms de fich
 | Le texte est flou ou l'affichage lent | Menu **Affichage** |
 | Un message d'erreur imprévu | Enregistrez votre étude, puis transmettez `journal.log` à la personne qui vous a fourni l'application |
 
-# 8. Raccourcis clavier
+# 9. Raccourcis clavier
 
 | Touches | Action |
 | --- | --- |
@@ -236,7 +280,7 @@ Le dossier de réglages ne contient rien de vos études, hormis des noms de fich
 
 Dans les menus, la touche Maj est écrite « Shift ».
 
-# 9. Sources et limites
+# 10. Sources et limites
 
 Les contenus fournis ont trois origines :
 

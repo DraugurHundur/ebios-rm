@@ -52,7 +52,7 @@ EbiosRMTableauSource >> lignesDe: column ligne: rowIndex [
 	| colonne texte largeur |
 	colonne := column model.
 	(colonne isKindOf: EbiosRMColonne) ifFalse: [ ^ #( '' ) ].
-	texte := colonne texteDe: (self elementAt: rowIndex).
+	texte := (colonne texteDe: (self elementAt: rowIndex)) , (self marqueDe: rowIndex colonne: column).
 	largeur := (self largeurDe: column) - self marge max: 20.
 	lignesParTexte size > 5000 ifTrue: [ lignesParTexte removeAll ].
 	^ self limiter: (lignesParTexte at: { texte. largeur } ifAbsentPut: [ EbiosRMDecoupeTexte lignesDe: texte largeur: largeur police: self police ]) a: colonne lignesMaximum
@@ -92,4 +92,17 @@ EbiosRMTableauSource >> limiter: desLignes a: unMaximum [
 
 	(unMaximum isNil or: [ desLignes size <= unMaximum ]) ifTrue: [ ^ desLignes ].
 	^ (desLignes first: unMaximum - 1) , { ((desLignes at: unMaximum) , '…') }
+]
+
+{ #category : 'private' }
+EbiosRMTableauSource >> marqueDe: rowIndex colonne: column [
+	"« * » after the reference of an element that a robot proposed and the user has not validated yet (J71), or in the first column of a table without references. Only on the screen: not in the text of the column, which sorts, filters and exports."
+
+	| element etude titres |
+	element := self elementAt: rowIndex.
+	((element isKindOf: EbiosRMElement) and: [ element journal notNil ]) ifFalse: [ ^ '' ].
+	etude := element journal racine.
+	((etude isKindOf: EbiosRMEtude) and: [ etude propositions notEmpty and: [ etude estAValider: element ] ]) ifFalse: [ ^ '' ].
+	titres := self table columns collect: [ :c | c model title ].
+	^ (column model title = 'Réf.' or: [ (titres includes: 'Réf.') not and: [ self table columns first == column ] ]) ifTrue: [ '*' ] ifFalse: [ '' ]
 ]

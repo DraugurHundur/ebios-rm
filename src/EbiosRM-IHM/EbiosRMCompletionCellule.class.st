@@ -99,13 +99,13 @@ EbiosRMCompletionCellule >> choose: aToken [
 ]
 
 { #category : 'opening' }
-EbiosRMCompletionCellule >> ebiosRMLargeurSous: aFieldMorph [
+EbiosRMCompletionCellule >> largeurSous: aFieldMorph [
 	"Wide enough for the longest proposal shown, up to a limit."
 
 	| police |
 	police := aFieldMorph theme listFont.
 	^ (((chooser labels ifNil: [ #(  ) ]) inject: 0 into: [ :large :each | large max: (police widthOfString: each asString) ]) + self class margeListe min: self class largeurMaximale)
-		  max: (super ebiosRMLargeurSous: aFieldMorph)
+		  max: (super largeurSous: aFieldMorph)
 ]
 
 { #category : 'accessing' }

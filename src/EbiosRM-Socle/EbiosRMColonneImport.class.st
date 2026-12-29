@@ -11,7 +11,9 @@ Class {
 		'synonymes',
 		'regle',
 		'lecture',
-		'ecriture'
+		'ecriture',
+		'condition',
+		'reconnaissance'
 	],
 	#category : 'EbiosRM-Socle',
 	#package : 'EbiosRM-Socle'
@@ -37,13 +39,14 @@ EbiosRMColonneImport >> accepte: unNomDeColonne [
 
 	| cle |
 	cle := self class normaliser: unNomDeColonne.
+	(reconnaissance notNil and: [ reconnaissance value: cle ]) ifTrue: [ ^ true ].
 	^ ({ nom } , synonymes) anySatisfy: [ :each | (self class normaliser: each) = cle ]
 ]
 
 { #category : 'actions' }
 EbiosRMColonneImport >> ecrire: uneValeur dans: unElement [
 
-	ecriture value: unElement value: uneValeur
+	(self estVerification not and: [ self estModifiableDans: unElement ]) ifTrue: [ ecriture value: unElement value: uneValeur ]
 ]
 
 { #category : 'testing' }
@@ -91,4 +94,47 @@ EbiosRMColonneImport >> synonymes: desNoms [
 EbiosRMColonneImport >> texteDe: uneValeur [
 
 	^ regle texteDe: uneValeur
+]
+
+{ #category : 'testing' }
+EbiosRMColonneImport >> estModifiableDans: unElement [
+
+	^ condition isNil or: [ condition value: unElement ]
+]
+
+{ #category : 'testing' }
+EbiosRMColonneImport >> estVerification [
+	"Whether I only check that the row and the element of the study are the same thing."
+
+	^ ecriture isNil
+]
+
+{ #category : 'accessing' }
+EbiosRMColonneImport >> modifiableSi: unBloc [
+	"In the elements where unBloc answers false, my value is computed: it is not imported."
+
+	condition := unBloc
+]
+
+{ #category : 'accessing' }
+EbiosRMColonneImport >> reconnaitreSi: unBloc [
+	"unBloc receives the normalized name of a column of the file, and answers whether it is mine: for a heading whose text varies."
+
+	reconnaissance := unBloc
+]
+
+{ #category : 'testing' }
+EbiosRMColonneImport >> verifie: uneValeur dans: unElement [
+	"Whether uneValeur is what unElement has, without case nor accents; an empty cell checks nothing."
+
+	| cle |
+	cle := self class normaliser: (self texteDe: uneValeur).
+	^ cle isEmpty or: [ cle = (self class normaliser: (self texteDe: (self lire: unElement))) ]
+]
+
+{ #category : 'instance creation' }
+EbiosRMColonneImport class >> verification: aString lire: unBloc [
+	"A column that is not imported, but whose text must be that of the element found by its reference: « SR1 / OV1 » of another study is another couple."
+
+	^ self nom: aString regle: EbiosRMRegleSaisie texte lire: unBloc ecrire: nil
 ]

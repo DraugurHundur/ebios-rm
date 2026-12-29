@@ -2,7 +2,7 @@
 I show a value computed by the tool, that the user may force (EbiosRMEvaluation, J22): the severity of a strategic scenario, a likelihood…
 
 - the list shows the value used; choosing another level forces it (one action, Ctrl+Z);
-- beside it, « Calculée » in grey, or « Forcée – le calcul donne G3 » in orange and bold: a forced value is always marked;
+- under it, on its own line since W5b (« Forcée – l » was all one read at the default size), « Calculée » in grey, or « Forcée – le calcul donne G3 » in orange and bold: a forced value is always marked;
 - « Revenir au calcul » drops the forced value;
 - the justification of a forced value is entered below.
 
@@ -63,13 +63,13 @@ EbiosRMChampEvalue >> defaultLayout [
 	^ SpBoxLayout newTopToBottom
 		  spacing: 4;
 		  add: (SpBoxLayout newLeftToRight
-				   spacing: 8;
+				   spacing: 5;
 				   vAlignCenter;
-				   add: valeur width: 220;
-				   add: etat;
+				   add: valeur;
 				   add: retour expand: false;
 				   yourself)
 		  expand: false;
+		  add: etat expand: false;
 		  add: justification expand: false;
 		  yourself
 ]

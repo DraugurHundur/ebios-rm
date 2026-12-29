@@ -20,7 +20,9 @@ Class {
 		'politique',
 		'correspondances',
 		'erreurs',
-		'avertissements'
+		'avertissements',
+		'activite',
+		'ecartees'
 	],
 	#category : 'EbiosRM-Socle',
 	#package : 'EbiosRM-Socle'
@@ -38,6 +40,7 @@ EbiosRMImport class >> donnees: desDonnees modele: unModele [
 EbiosRMImport >> actionDe: uneLigne [
 	"Answer what the import will do with uneLigne, for the user."
 
+	(ecartees includes: uneLigne) ifTrue: [ ^ 'Écartée' ].
 	(uneLigne statut isNil or: [ uneLigne statut = #erreur ]) ifTrue: [ ^ 'Non importée' ].
 	uneLigne statut = #nouvelle ifTrue: [ ^ 'Ajoutée' ].
 	uneLigne statut = #identique ifTrue: [ ^ 'Déjà présente' ].
@@ -51,11 +54,12 @@ EbiosRMImport >> actionDe: uneLigne [
 EbiosRMImport >> analyser [
 	"Find the columns, then the status of each row."
 
-	| index vues |
+	| index vues colonnesCle |
 	self analyserColonnes.
 	index := Dictionary new.
+	colonnesCle := self colonnesCle.
 	modele existants do: [ :each |
-		index at: (EbiosRMColonneImport normaliser: (modele cle lire: each) asString) ifAbsentPut: [ each ] ].
+		index at: (self cleDe: [ :colonne | colonne lire: each ] colonnes: colonnesCle) ifAbsentPut: [ each ] ].
 	vues := Dictionary new.
 	donnees lignes do: [ :ligne |
 		ligne reinitialiser.
@@ -72,14 +76,23 @@ EbiosRMImport >> analyser: uneLigne index: unIndex vues: desClesVues [
 				on: EbiosRMSaisieInvalide
 				do: [ :e | uneLigne ajouterErreur: nomFichier , ' : ' , e messageText ] ] ].
 	uneLigne estEnErreur ifTrue: [ ^ uneLigne setStatut: #erreur element: nil remarque: (' ; ' join: uneLigne erreurs) ].
-	cle := EbiosRMColonneImport normaliser: (uneLigne lues at: modele cle) asString.
+	cle := self cleDe: [ :colonne | uneLigne lues at: colonne ] colonnes: self colonnesCle.
 	desClesVues at: cle ifPresent: [ :numero |
-		^ uneLigne setStatut: #repetee element: nil remarque: 'Même ' , modele cle nom , ' que la ligne ' , numero printString ].
+		^ uneLigne setStatut: #repetee element: nil remarque: 'Même ' , (' et même ' join: (self colonnesCle collect: [ :each | each nom ])) , ' que la ligne ' , numero printString ].
 	desClesVues at: cle put: uneLigne numero.
-	existant := unIndex at: cle ifAbsent: [ ^ uneLigne setStatut: #nouvelle element: nil remarque: '' ].
+	existant := unIndex at: cle ifAbsent: [
+		            ^ (modele refusDe: (self valeursParNom: uneLigne))
+			              ifNil: [ uneLigne setStatut: #nouvelle element: nil remarque: '' ]
+			              ifNotNil: [ :raison | self refuser: uneLigne pour: raison ] ].
 	uneLigne lues keysAndValuesDo: [ :colonne :valeur |
-		(colonne ~~ modele cle and: [ (self estVide: valeur) not and: [ (colonne lire: existant) ~= valeur ] ]) ifTrue: [
-			uneLigne changements at: colonne put: valeur ] ].
+		(colonne estVerification and: [ (colonne verifie: valeur dans: existant) not ]) ifTrue: [
+			^ self refuser: uneLigne pour: colonne nom , ' : « ' , (colonne lire: existant) asString , ' » dans l''étude. Ce n''est pas le même élément.' ] ].
+	modele colonnes do: [ :colonne |
+		uneLigne lues at: colonne ifPresent: [ :valeur |
+			((self colonnesCle includes: colonne) not and: [
+				 colonne estVerification not and: [
+					 (self estVide: valeur) not and: [ (colonne estModifiableDans: existant) and: [ (colonne lire: existant) ~= valeur ] ] ] ]) ifTrue: [
+				uneLigne changements at: colonne put: valeur ] ] ].
 	uneLigne changements ifEmpty: [ ^ uneLigne setStatut: #identique element: existant remarque: 'Identique dans l''étude' ].
 	uneLigne setStatut: #doublon element: existant remarque: (', ' join: (uneLigne changements associations collect: [ :paire |
 				  paire key nom , ' : ' , (paire key texteDe: (paire key lire: existant)) , ' → ' , (paire key texteDe: paire value) ]))
@@ -90,7 +103,7 @@ EbiosRMImport >> analyserColonnes [
 
 	correspondances := OrderedDictionary new.
 	erreurs := OrderedCollection new.
-	avertissements := OrderedCollection new.
+	avertissements := modele notes asOrderedCollection.
 	donnees colonnes do: [ :nom |
 		(modele colonnePour: nom)
 			ifNil: [
@@ -119,7 +132,7 @@ EbiosRMImport >> bilan [
 	"Answer what the import does, in a sentence: « 12 lignes lues : 3 ajoutées, 2 en erreur. »"
 
 	| parties compte |
-	compte := [ :unStatut | (donnees lignes count: [ :each | each statut = unStatut ]) ].
+	compte := [ :unStatut | (donnees lignes count: [ :each | each statut = unStatut and: [ (ecartees includes: each) not ] ]) ].
 	parties := OrderedCollection new.
 	{
 		(#nouvelle -> ' ajoutée(s)').
@@ -130,6 +143,7 @@ EbiosRMImport >> bilan [
 		(#repetee -> ' répétée(s) dans le fichier, ignorée(s)').
 		(#erreur -> ' en erreur, non importée(s)') } do: [ :paire |
 		(compte value: paire key) > 0 ifTrue: [ parties add: (compte value: paire key) printString , paire value ] ].
+	ecartees ifNotEmpty: [ parties add: ecartees size printString , ' écartée(s)' ].
 	^ donnees lignes size printString , (donnees lignes size > 1 ifTrue: [ ' lignes lues' ] ifFalse: [ ' ligne lue' ])
 	  , (parties ifEmpty: [ '' ] ifNotEmpty: [ ' : ' , (', ' join: parties) ]) , '.'
 ]
@@ -163,8 +177,9 @@ EbiosRMImport >> importer [
 	modele racine executer: self libelle pendant: [
 		aFaire do: [ :ligne |
 			ligne statut = #nouvelle
-				ifTrue: [ self ajouter: ligne ]
-				ifFalse: [ ligne changements keysAndValuesDo: [ :colonne :valeur | colonne ecrire: valeur dans: ligne element ] ] ] ].
+				ifTrue: [ ligne element: (self ajouter: ligne) ]
+				ifFalse: [ ligne changements keysAndValuesDo: [ :colonne :valeur | colonne ecrire: valeur dans: ligne element ] ] ].
+		activite ifNotNil: [ modele racine proposer: (aFaire collect: [ :ligne | ligne element ]) activite: activite ] ].
 	^ aFaire size
 ]
 
@@ -173,8 +188,10 @@ EbiosRMImport >> ajouter: uneLigne [
 
 	| element |
 	element := modele creer.
-	uneLigne lues keysAndValuesDo: [ :colonne :valeur | colonne ecrire: valeur dans: element ].
-	modele ajouter: element
+	"In the order of the model: a column may depend on an earlier one, whatever the order of the file."
+	modele colonnes do: [ :colonne | uneLigne lues at: colonne ifPresent: [ :valeur | colonne ecrire: valeur dans: element ] ].
+	modele ajouter: element.
+	^ element
 ]
 
 { #category : 'initialization' }
@@ -182,6 +199,7 @@ EbiosRMImport >> initialize [
 
 	super initialize.
 	politique := #conserver.
+	ecartees := IdentitySet new.
 	erreurs := OrderedCollection new.
 	avertissements := OrderedCollection new
 ]
@@ -190,6 +208,7 @@ EbiosRMImport >> initialize [
 EbiosRMImport >> libelle [
 	"Answer the name of the action in the journal: « Importer des actions élémentaires (actions.csv) »."
 
+	self estReponse ifTrue: [ ^ 'Reprendre la réponse d''un robot' ].
 	^ modele titre , ' (' , donnees nomFichier , ')'
 ]
 
@@ -202,7 +221,7 @@ EbiosRMImport >> lignes [
 { #category : 'accessing' }
 EbiosRMImport >> lignesAImporter [
 
-	^ donnees lignes select: [ :each | each statut = #nouvelle or: [ each statut = #doublon and: [ politique = #mettreAJour ] ] ]
+	^ donnees lignes select: [ :each | (ecartees includes: each) not and: [ self estImportable: each ] ]
 ]
 
 { #category : 'accessing' }
@@ -241,5 +260,96 @@ EbiosRMImport >> politique: unSymbole [
 EbiosRMImport >> setDonnees: desDonnees modele: unModele [
 
 	donnees := desDonnees.
-	modele := unModele
+	modele := unModele choisirPour: desDonnees colonnes.
+	politique := modele politiqueInitiale
+]
+
+{ #category : 'accessing' }
+EbiosRMImport >> phraseNonImportees: unNombre [
+	"What the preview tells when unNombre rows are in error."
+
+	^ unNombre printString , ' ligne(s) en erreur ne seront pas importées : filtrez « Suite donnée » sur « Non importée » pour les voir.'
+]
+
+{ #category : 'accessing' }
+EbiosRMImport >> peutMettreAJour [
+	"Whether the user chooses what becomes of the elements already in the study."
+
+	^ true
+]
+
+{ #category : 'private' }
+EbiosRMImport >> cleDe: unBlocDeLecture colonnes: desColonnes [
+	"The key of an element or of a row: unBlocDeLecture answers the value of a column."
+
+	^ String streamContents: [ :s |
+		  desColonnes withIndexDo: [ :colonne :i |
+			  | valeur |
+			  valeur := unBlocDeLecture value: colonne.
+			  i > 1 ifTrue: [ s nextPut: Character lf ].
+			  s nextPutAll: (EbiosRMColonneImport normaliser: (i = 1 ifTrue: [ valeur asString ] ifFalse: [ colonne texteDe: valeur ])) ] ]
+]
+
+{ #category : 'private' }
+EbiosRMImport >> colonnesCle [
+	"The columns of the key that the file has; the main one is there, or nothing is imported."
+
+	^ modele colonnesCle select: [ :each | each == modele cle or: [ correspondances includes: each ] ]
+]
+
+{ #category : 'private' }
+EbiosRMImport >> refuser: uneLigne pour: uneRaison [
+
+	uneLigne ajouterErreur: uneRaison.
+	uneLigne setStatut: #erreur element: nil remarque: uneRaison
+]
+
+{ #category : 'private' }
+EbiosRMImport >> valeursParNom: uneLigne [
+
+	| valeurs |
+	valeurs := Dictionary new.
+	uneLigne lues keysAndValuesDo: [ :colonne :valeur | valeurs at: colonne nom put: valeur ].
+	^ valeurs
+]
+
+{ #category : 'robot' }
+EbiosRMImport >> proposeParRobot: unCode [
+	"The file is the answer of a robot for the activity unCode (J71): the user takes or leaves each row, and what is imported is marked « à valider »."
+
+	activite := unCode
+]
+
+{ #category : 'robot' }
+EbiosRMImport >> estReponse [
+
+	^ activite notNil
+]
+
+{ #category : 'robot' }
+EbiosRMImport >> estImportable: uneLigne [
+
+	^ uneLigne statut = #nouvelle or: [ uneLigne statut = #doublon and: [ politique = #mettreAJour ] ]
+]
+
+{ #category : 'robot' }
+EbiosRMImport >> choixDe: uneLigne [
+	"true: taken, false: left out by the user, nil: nothing to choose."
+
+	(ecartees includes: uneLigne) ifTrue: [ ^ false ].
+	^ (self estImportable: uneLigne) ifTrue: [ true ] ifFalse: [ nil ]
+]
+
+{ #category : 'robot' }
+EbiosRMImport >> basculer: uneLigne [
+
+	(self choixDe: uneLigne) ifNil: [ ^ self ].
+	(ecartees includes: uneLigne) ifTrue: [ ecartees remove: uneLigne ] ifFalse: [ ecartees add: uneLigne ]
+]
+
+{ #category : 'robot' }
+EbiosRMImport >> detailDe: uneLigne [
+	"The whole row, to read before taking it."
+
+	^ String cr join: (uneLigne valeurs associations reject: [ :a | a value isEmpty ] thenCollect: [ :a | a key , ' : ' , a value ])
 ]

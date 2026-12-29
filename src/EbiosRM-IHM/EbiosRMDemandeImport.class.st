@@ -1,4 +1,6 @@
 "
+For the answer of a robot (EbiosRMReponseRobot, J71), each row has a box to take it or leave it, and the row selected is shown whole under the table.
+
 I show the preview of an import (EbiosRMImport, J24) before it is done: each row of the file with the number of its line, what will become of it (« Ajoutée », « Mise à jour », « Non importée »…) and why; the columns not imported; the choice for the elements already in the study. « Importer » does it as one action: Édition > Annuler takes it all back.
 
 	EbiosRMDemandeImport importerDans: unModeleImport.	""asks for the file, then shows me""
@@ -15,7 +17,8 @@ Class {
 		'bilan',
 		'remarques',
 		'boutonImporter',
-		'apresImport'
+		'apresImport',
+		'detail'
 	],
 	#category : 'EbiosRM-IHM',
 	#package : 'EbiosRM-IHM'
@@ -32,11 +35,37 @@ EbiosRMDemandeImport class >> importerDans: unModele [
 ]
 
 { #category : 'instance creation' }
+EbiosRMDemandeImport class >> importerTableauxDans: uneEtude [
+	"Ask for a JSON file of linked tables (EbiosRMImportLie, J66), then show its preview."
+
+	^ EbiosRMChoixFichier
+		  importer: #( 'json' )
+		  titre: 'Importer plusieurs tableaux : choisir un fichier JSON'
+		  puis: [ :fichier | self lireTableaux: fichier dans: uneEtude ]
+]
+
+{ #category : 'instance creation' }
+EbiosRMDemandeImport class >> lireTableaux: unFichier dans: uneEtude [
+	"Answer the window of the preview, or nil if the file cannot be read: a message tells why."
+
+	| import |
+	import := [ (EbiosRMImportLie lireFichier: unFichier etude: uneEtude) analyser; yourself ]
+		          on: EbiosRMFichierIllisible , FileException
+		          do: [ :e |
+			          EbiosRMMessage
+				          afficher: 'Le fichier « ' , unFichier basename , ' » ne peut pas être importé.' , String cr
+					          , ((e isKindOf: EbiosRMFichierIllisible) ifTrue: [ e messageText ] ifFalse: [ 'Il n''a pas pu être lu.' ])
+				          titre: 'Importer plusieurs tableaux'.
+			          ^ nil ].
+	^ self ouvrirPour: import
+]
+
+{ #category : 'instance creation' }
 EbiosRMDemandeImport class >> lire: unFichier pour: unModele [
 	"Answer the window of the preview, or nil if the file cannot be read: a message tells why."
 
-	| donnees import |
-	donnees := [ EbiosRMDonneesImport lireFichier: unFichier ]
+	| import |
+	import := [ EbiosRMImport donnees: (EbiosRMDonneesImport lireFichier: unFichier) modele: unModele ]
 		           on: Error
 		           do: [ :e |
 			           EbiosRMMessage
@@ -46,7 +75,6 @@ EbiosRMDemandeImport class >> lire: unFichier pour: unModele [
 							            ifFalse: [ 'Il n''a pas pu être lu.' ])
 				           titre: unModele titre.
 			           ^ nil ].
-	import := EbiosRMImport donnees: donnees modele: unModele.
 	import analyser.
 	^ self ouvrirPour: import
 ]
@@ -86,24 +114,30 @@ EbiosRMDemandeImport >> conserver [
 { #category : 'layout' }
 EbiosRMDemandeImport >> defaultLayout [
 
-	^ SpBoxLayout newTopToBottom
-		  borderWidth: 10;
-		  spacing: 8;
-		  add: (self newLabel
-				   label: import modele titre , ' depuis « ' , import donnees nomFichier , ' »';
-				   displayBold: [ :x | true ];
-				   yourself)
-		  expand: false;
-		  add: remarques height: 70;
-		  add: (SpBoxLayout newLeftToRight
-				   spacing: 12;
-				   vAlignCenter;
-				   add: 'Déjà dans l''étude :' expand: false;
-				   add: conserver expand: false;
-				   add: mettreAJour expand: false;
-				   yourself)
-		  expand: false;
-		  add: liste;
+	| page |
+	page := SpBoxLayout newTopToBottom
+		        borderWidth: 10;
+		        spacing: 8;
+		        add: (self newLabel
+				         label: (import estReponse ifTrue: [ 'Propositions du robot' ] ifFalse: [ import modele titre , ' depuis « ' , import donnees nomFichier , ' »' ]);
+				         displayBold: [ :x | true ];
+				         yourself)
+		        expand: false;
+		        add: remarques height: 70;
+		        yourself.
+	import peutMettreAJour ifTrue: [
+		page
+			add: (SpBoxLayout newLeftToRight
+					 spacing: 12;
+					 vAlignCenter;
+					 add: 'Déjà dans l''étude :' expand: false;
+					 add: conserver expand: false;
+					 add: mettreAJour expand: false;
+					 yourself)
+			expand: false ].
+	page add: liste.
+	import estReponse ifTrue: [ page add: detail height: 170 ].
+	^ page
 		  add: bilan expand: false;
 		  add: (SpBoxLayout newLeftToRight
 				   spacing: 8;
@@ -150,6 +184,15 @@ EbiosRMDemandeImport >> importer [
 EbiosRMDemandeImport >> initializePresenters [
 
 	liste := self instantiate: EbiosRMListe.
+	import estReponse ifTrue: [
+		liste ajouterColonne: ((EbiosRMColonne title: 'Accepter' evaluated: [ :ligne | (import choixDe: ligne) ifNil: [ '–' ] ifNotNil: [ :oui | '' ] ])
+				 width: 85;
+				 icone: [ :ligne | (import choixDe: ligne) ifNotNil: [ :oui | EbiosRMPageSocle iconeCase: oui ] ];
+				 auClic: [ :ligne | self basculer: ligne ];
+				 aussiParEspace;
+				 yourself) ].
+	detail := self newText beNotEditable; yourself.
+	liste whenSelectionDo: [ :choisies | self montrerDetail ].
 	liste ajouterColonne: ((EbiosRMColonne title: 'Ligne' evaluated: [ :ligne | ligne numero ]) width: 60; yourself).
 	liste ajouterColonne: ((EbiosRMColonne title: 'Suite donnée' evaluated: [ :ligne | import actionDe: ligne ]) width: 150; yourself) filtrable: true.
 	import donnees colonnes do: [ :nom |
@@ -184,7 +227,7 @@ EbiosRMDemandeImport >> initializeWindow: aWindowPresenter [
 
 	aWindowPresenter
 		title: 'Importer';
-		initialExtent: 1000 @ 600.
+		initialExtent: 1000 @ (import estReponse ifTrue: [ 680 ] ifFalse: [ 600 ]).
 	aWindowPresenter addShortcutWith: [ :raccourci |
 		raccourci
 			shortcutKey: Character escape asKeyCombination;
@@ -259,7 +302,33 @@ EbiosRMDemandeImport >> texteDesRemarques [
 	textes addAll: import avertissements.
 	nonImportees := import lignes count: [ :each | each statut = #erreur ].
 	nonImportees > 0 ifTrue: [
-		textes add: nonImportees printString , ' ligne(s) en erreur ne seront pas importées : filtrez « Suite donnée » sur « Non importée » pour les voir.' ].
+		textes add: (import phraseNonImportees: nonImportees) ].
+	import estReponse ifTrue: [ textes add: 'Relisez chaque proposition avant de l''accepter. Ce qui est importé sera marqué « à valider ».' ].
 	textes ifEmpty: [ textes add: 'Le fichier se lit sans erreur.' ].
 	^ textes
+]
+
+{ #category : 'accessing' }
+EbiosRMDemandeImport >> detail [
+
+	^ detail
+]
+
+{ #category : 'actions' }
+EbiosRMDemandeImport >> basculer: uneLigne [
+	"Take or leave uneLigne. The rows may be new ones, in the same order: the selection stays at its place."
+
+	| rang |
+	rang := import lignes identityIndexOf: uneLigne.
+	import basculer: uneLigne.
+	liste elements: import lignes.
+	liste tableau selectItems: { (import lignes at: rang) }.
+	self rafraichir.
+	self montrerDetail
+]
+
+{ #category : 'private' }
+EbiosRMDemandeImport >> montrerDetail [
+
+	detail text: (liste tableau selectedItems ifEmpty: [ 'Sélectionnez une ligne pour la lire en entier.' ] ifNotEmpty: [ :choisies | import detailDe: choisies first ])
 ]

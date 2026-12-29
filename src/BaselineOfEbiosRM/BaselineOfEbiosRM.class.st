@@ -35,7 +35,7 @@ BaselineOfEbiosRM >> baseline: spec [
 			package: 'EbiosRM-Deploiement-Tests' with: [ spec requires: #( 'EbiosRM-Deploiement' ) ];
 			package: 'EbiosRM-Cartographies';
 			package: 'EbiosRM-Cartographies-Tests' with: [ spec requires: #( 'EbiosRM-Cartographies' ) ];
-			package: 'EbiosRM-Prototypes' with: [ spec requires: #( 'EbiosRM-IHM' 'EbiosRM-Socle-Tests' 'EbiosRM-Cartographies-Tests' ) ];
+			package: 'EbiosRM-Prototypes' with: [ spec requires: #( 'EbiosRM-IHM' 'EbiosRM-Socle-Tests' 'EbiosRM-Modele-Tests' 'EbiosRM-Cartographies-Tests' ) ];
 			package: 'EbiosRM-Prototypes-Tests' with: [ spec requires: #( 'EbiosRM-Prototypes' ) ].
 		spec
 			group: 'Application' with: #( 'EbiosRM-Socle' 'EbiosRM-Modele' 'EbiosRM-Correctifs' 'EbiosRM-IHM' 'EbiosRM-Cartographies' 'EbiosRM-Deploiement' );

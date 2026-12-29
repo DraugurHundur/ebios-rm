@@ -174,7 +174,37 @@ EbiosRMPageEvaluation >> texteExportDe: unCouple [
 ]
 
 { #category : 'importing' }
-EbiosRMPageEvaluation >> raisonSansImport [
+EbiosRMPageEvaluation >> modeleImport [
+	"The assessment of the couples of the study; the relevance is computed, unless the file says it was chosen."
 
-	^ 'Les couples SR/OV s''importent dans l''activité 2a, « Identifier les sources de risque et les objectifs visés ».'
+	| modele niveaux |
+	modele := self modeleImportCouples: 'Importer l''évaluation des couples SR/OV'.
+	niveaux := EbiosRMRegleSaisie parmi: EbiosRMCouple niveaux.
+	modele colonne: (EbiosRMColonneImport nom: 'Motivation' regle: niveaux lire: [ :c | c motivation ] ecrire: [ :c :v | c motivation: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Ressources' regle: niveaux lire: [ :c | c ressources ] ecrire: [ :c :v | c ressources: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Activité' regle: niveaux lire: [ :c | c activite ] ecrire: [ :c :v | c activite: v ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Pertinence'
+			 regle: self reglePertinenceChoisie
+			 lire: [ :c | c estForce ifTrue: [ c pertinence ] ifFalse: [ nil ] ]
+			 ecrire: [ :c :v | v ifNotNil: [ c choisirPertinence: v ] ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Justification' regle: EbiosRMRegleSaisie texte lire: [ :c | c justification ] ecrire: [ :c :v | c justification: v ]).
+	modele noter: 'La pertinence est calculée ; seule celle suivie de « (choisie) » est importée.'.
+	^ modele
+]
+
+{ #category : 'importing' }
+EbiosRMPageEvaluation >> reglePertinenceChoisie [
+	"« Élevée (choisie) » gives « Élevée »; without this mark, nil: computed."
+
+	| parmi |
+	parmi := EbiosRMRegleSaisie parmi: EbiosRMCouple pertinences.
+	^ EbiosRMRegleSaisie new
+		  setAnalyse: [ :texte |
+			  | valeur |
+			  valeur := parmi analyser: (texte copyReplaceAll: '(choisie)' with: '') trimBoth.
+			  (texte includesSubstring: '(choisie)') ifTrue: [ valeur ] ifFalse: [ nil ] ]
+		  affichage: [ :valeur | valeur , ' (choisie)' ]
+		  modele: ''
+		  vide: nil
 ]

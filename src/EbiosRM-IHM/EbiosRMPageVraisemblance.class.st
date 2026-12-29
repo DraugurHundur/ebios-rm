@@ -350,10 +350,21 @@ EbiosRMPageVraisemblance >> lignesDirectes [
 
 { #category : 'importing' }
 EbiosRMPageVraisemblance >> modeleImport [
+	"What the current tab shows; the ratings from any other tab, and before the first display."
 
-	onglets selectedPage title = 'Grilles' ifTrue: [ ^ grilles modeleImport ].
-	onglets selectedPage title = 'Aide à la cotation' ifTrue: [ ^ self modeleImportElements ].
-	^ nil
+	| titre |
+	titre := onglets selectedPage ifNotNil: [ :page | page title ].
+	titre = 'Grilles' ifTrue: [ ^ grilles modeleImport ].
+	titre = 'Aide à la cotation' ifTrue: [ ^ self modeleImportElements ].
+	^ self modeleImportReponse
+]
+
+{ #category : 'importing' }
+EbiosRMPageVraisemblance >> modeleImportReponse [
+
+	^ self importsParmi: (self etude methodeVraisemblance = 'expresse'
+			   ifTrue: [ { self modeleImportDirectes. self modeleImportCotes } ]
+			   ifFalse: [ { self modeleImportCotes. self modeleImportDirectes } ])
 ]
 
 { #category : 'importing' }
@@ -479,12 +490,6 @@ EbiosRMPageVraisemblance >> garderSelection: unTableau pendant: unBloc [
 	choisi := unTableau selectedItem.
 	unBloc value.
 	(choisi notNil and: [ unTableau items identityIncludes: choisi ]) ifTrue: [ unTableau selectItem: choisi ]
-]
-
-{ #category : 'importing' }
-EbiosRMPageVraisemblance >> raisonSansImport [
-
-	^ 'Les cotes se saisissent dans l''application. Les grilles et l''aide à la cotation s''importent dans leurs onglets.'
 ]
 
 { #category : 'private' }
@@ -754,7 +759,7 @@ EbiosRMPageVraisemblance >> pageVraisemblance [
 						    add: vraisemblance;
 						    add: retirerNiveau width: 150;
 						    yourself)
-				   height: 64;
+				   height: 88;
 				   add: voies;
 				   add: controleCalcul height: 90;
 				   yourself);
@@ -1238,4 +1243,69 @@ EbiosRMPageVraisemblance >> forcer: unScenario a: unNiveau [
 EbiosRMPageVraisemblance >> listesExportees [
 
 	^ { synthese }
+]
+
+{ #category : 'importing' }
+EbiosRMPageVraisemblance >> modeleImportCotes [
+	"The ratings of the actions of the operational scenarios (J70), whatever the method shown: the two others keep them. An action is found by its scenario and its number; its name, if given, is checked."
+
+	| etude modele scenarios |
+	etude := self etude.
+	scenarios := IdentityDictionary new.
+	etude scenariosOperationnels do: [ :s | s actions do: [ :a | scenarios at: a put: s ] ].
+	modele := EbiosRMModeleImport titre: 'Importer la cotation des actions' racine: etude.
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'N°'
+			 regle: ((EbiosRMRegleSaisie entierDe: 1 a: 1000) obligatoire; yourself)
+			 lire: [ :a | (scenarios at: a) numeroDe: a ]
+			 ecrire: [ :a :v |  ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Scénario'
+			 regle: ((EbiosRMRegleSaisie designation: [ etude scenariosOperationnels ] modele: 'SO1') obligatoire; yourself)
+			 lire: [ :a | scenarios at: a ]
+			 ecrire: [ :a :v |  ]).
+	modele colonne: (EbiosRMColonneImport verification: 'Action' lire: [ :a | a libelle ifNil: [ '' ] ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Probabilité de succès'
+			 regle: (self regleNiveau: [ (etude grilleCotation: 'probabilite') niveaux ])
+			 lire: [ :a | a probabilite ]
+			 ecrire: [ :a :v | v ifNotNil: [ a probabilite: v ] ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Difficulté technique'
+			 regle: (self regleNiveau: [ (etude grilleCotation: 'difficulte') niveaux ])
+			 lire: [ :a | a difficulte ]
+			 ecrire: [ :a :v | v ifNotNil: [ a difficulte: v ] ]).
+	modele cle: 'N°'; completerCle: #( 'Scénario' ).
+	modele ignorer: #( 'Bien support' ).
+	modele existants: [ etude scenariosOperationnels flatCollect: [ :s | s actions ] ] creer: [ nil ] ajouter: [ :a |  ].
+	modele sansCreation: 'Cette action n''est pas dans le scénario : les actions s''ajoutent dans l''activité 4a.'.
+	^ modele
+]
+
+{ #category : 'importing' }
+EbiosRMPageVraisemblance >> modeleImportDirectes [
+	"The likelihoods rated directly (« expresse » method): a row without operating mode is for the scenario itself."
+
+	| etude modele |
+	etude := self etude.
+	modele := EbiosRMModeleImport titre: 'Importer la vraisemblance des modes opératoires' racine: etude.
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Mode opératoire'
+			 regle: EbiosRMRegleSaisie numeroEtNom
+			 lire: [ :x | (self estScenario: x) ifTrue: [ 0 ] ifFalse: [ (self scenarioDe: x) numeroDe: x ] ]
+			 ecrire: [ :x :v |  ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Scénario'
+			 regle: ((EbiosRMRegleSaisie designation: [ etude scenariosOperationnels ] modele: 'SO1') obligatoire; yourself)
+			 lire: [ :x | self scenarioDe: x ]
+			 ecrire: [ :x :v |  ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Vraisemblance'
+			 regle: (self regleNiveau: [ (etude echelleDe: 'vraisemblance') ifNil: [ #(  ) ] ifNotNil: [ :e | e niveaux ] ])
+			 lire: [ :x | x vraisemblanceDirecte ]
+			 ecrire: [ :x :v | v ifNotNil: [ x vraisemblanceDirecte: v ] ]).
+	modele cle: 'Mode opératoire'; completerCle: #( 'Scénario' ).
+	modele existants: [ self lignesDirectes ] creer: [ nil ] ajouter: [ :x |  ].
+	modele sansCreation: 'Ce mode opératoire n''est pas dans le scénario : il s''ajoute dans l''activité 4a.'.
+	^ modele
 ]

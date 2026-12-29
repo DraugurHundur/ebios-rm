@@ -3,7 +3,7 @@ I read JSON and nothing else.
 
 STONJSON also accepts the STON syntax when reading: a file could then create objects of any class of the image. I refuse class names, references and symbols, and anything after the end of the document.
 
-For an import (#lireTableau:), I also note where each element of the main list starts, and the keys of its objects in the order where they first appear.
+For an import (#lireTableau:), I also note where each object starts (#positions), where each element of the main list starts, and the keys of its objects in the order where they first appear.
 "
 Class {
 	#name : 'EbiosRMLecteurJson',
@@ -12,7 +12,8 @@ Class {
 		'profondeur',
 		'debuts',
 		'cles',
-		'document'
+		'document',
+		'positions'
 	],
 	#category : 'EbiosRM-Socle',
 	#package : 'EbiosRM-Socle'
@@ -52,6 +53,7 @@ EbiosRMLecteurJson >> initialize [
 
 	super initialize.
 	profondeur := 0.
+	positions := IdentityDictionary new.
 	debuts := OrderedCollection new.
 	cles := OrderedCollection new
 ]
@@ -78,6 +80,23 @@ EbiosRMLecteurJson >> lireDocument [
 	self consumeWhitespace.
 	readStream atEnd ifFalse: [ self error: 'end of document expected' ].
 	^ valeur
+]
+
+{ #category : 'accessing' }
+EbiosRMLecteurJson >> positions [
+	"Answer object read -> its position in the text."
+
+	^ positions
+]
+
+{ #category : 'parsing' }
+EbiosRMLecteurJson >> parseMap [
+
+	| debut objet |
+	debut := readStream position.
+	objet := super parseMap.
+	positions at: objet put: debut.
+	^ objet
 ]
 
 { #category : 'parsing' }

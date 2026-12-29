@@ -1,11 +1,12 @@
 # 014 – La liste de propositions d'un champ plante quand elle dépasse le bas de l'écran
 
-- **Revue du 28/12/2026** : **Corrigé dans Pharo, rien à déposer.** Demandes n° 20517 (Pharo 14) et 20518 (Pharo 15), fusionnées le 16/12/2026, avec la même solution. Vérifié le 28/12/2026 : l'erreur existe au build 803, plus aux builds 830 (Pharo 14) et 367 (Pharo 15). Notre contournement pourra être retiré quand nous changerons de build.
+- **Revue du 28/12/2026** : **Corrigé dans Pharo, rien à déposer.** Demandes n° 20517 (Pharo 14) et 20518 (Pharo 15), fusionnées le 16/12/2026, avec la même solution. Vérifié le 28/12/2026 : l'erreur existe au build 803, plus aux builds 830 (Pharo 14) et 367 (Pharo 15).
 - **Pour reproduire** : [014/reproduire.st](014/reproduire.st).
 - **État** : rien à déposer, voir la revue.
 - **Projet visé** : pharo-project/pharo (Morphic-Widgets-Extra, `EntryCompletion`).
 - **Doublons** : recherche web du 16/12/2026 sur github.com (« EntryCompletion forcesHeight minHeight nil IdentifierChooserMorph ») : aucun. Voisins à citer : pharo-spec/Spec#1954 (état de la complétion des champs), #990. Les demandes 20517 et 20518 ont été trouvées le 28/12/2026.
-- **Contournement** : `EbiosRM-Correctifs`, `EntryCompletion>>openChooserWith:from:`, testé par `EbiosRMBoutonsEtListesTest>>testListeEnBasDeLEcran`.
+- **Contournement** : retiré de Pharo le 29/12/2026, avec le build 830 (T78). Notre sous-classe `EbiosRMCompletion` garde son propre placement, testé par `EbiosRMBoutonsEtListesTest>>testListeEnBasDeLEcran`.
+- **Reste, sans rapport à déposer** : quand la liste est raccourcie au-dessus du champ, `fitChooserNextTo:` oublie son cadre et elle recouvre le haut du champ : 2 pixels dans une image neuve (build 830), 21 avec notre champ, avant notre placement.
 - **Trouvé** : J20, en essayant la molette dans une liste de 40 valeurs (annexe A 11).
 
 ## Texte proposé (en anglais)

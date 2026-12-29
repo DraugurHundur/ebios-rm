@@ -14,7 +14,8 @@ Class {
 		'note',
 		'groupes',
 		'paysage',
-		'remarque'
+		'remarque',
+		'aValider'
 	],
 	#category : 'EbiosRM-Socle',
 	#package : 'EbiosRM-Socle'
@@ -95,9 +96,10 @@ EbiosRMContenuTableau >> ecrireDans: unExportHtml [
 	unExportHtml ajouterTitre: titre.
 	note ifNotNil: [ unExportHtml ajouterNote: 'Filtre : ' , note ].
 	remarque ifNotNil: [ unExportHtml ajouterNote: remarque ].
+	self referencesAValider ifNotEmpty: [ unExportHtml ajouterNote: '* Proposé par un robot, à valider.' ].
 	groupes = true
-		ifTrue: [ unExportHtml ajouterTableauGroupe: entetes lignes: lignes ]
-		ifFalse: [ unExportHtml ajouterTableau: entetes lignes: lignes ]
+		ifTrue: [ unExportHtml ajouterTableauGroupe: entetes lignes: self lignesMarquees ]
+		ifFalse: [ unExportHtml ajouterTableau: entetes lignes: self lignesMarquees ]
 ]
 
 { #category : 'accessing' }
@@ -129,4 +131,37 @@ EbiosRMContenuTableau >> remarque: unTexte [
 EbiosRMContenuTableau >> estVide [
 
 	^ lignes isEmpty
+]
+
+{ #category : 'robot' }
+EbiosRMContenuTableau >> aValider: desReferences [
+	"The references of the study that a robot proposed and the user has not validated yet (J71)."
+
+	aValider := desReferences
+]
+
+{ #category : 'robot' }
+EbiosRMContenuTableau >> colonneDesReferences [
+
+	^ (entetes indexOf: 'Réf.') max: 1
+]
+
+{ #category : 'robot' }
+EbiosRMContenuTableau >> referencesAValider [
+	"Those that a row of mine is about."
+
+	| presentes |
+	(aValider isNil or: [ aValider isEmpty ]) ifTrue: [ ^ #(  ) ].
+	presentes := (lignes collect: [ :l | l at: self colonneDesReferences ifAbsent: [ nil ] ]) asSet.
+	^ aValider select: [ :r | presentes includes: r ]
+]
+
+{ #category : 'robot' }
+EbiosRMContenuTableau >> lignesMarquees [
+	"The rows for a reader: « ER5* ». A CSV file keeps the references bare, to be imported again."
+
+	| marquees rang |
+	marquees := self referencesAValider ifEmpty: [ ^ lignes ].
+	rang := self colonneDesReferences.
+	^ lignes collect: [ :l | ((l at: rang ifAbsent: [ nil ]) isString and: [ marquees includes: (l at: rang) ]) ifTrue: [ l copy at: rang put: (l at: rang) , '*'; yourself ] ifFalse: [ l ] ]
 ]

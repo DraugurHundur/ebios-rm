@@ -24,6 +24,8 @@ Their rating (activity 4b, J44): #methodeVraisemblance is the method used for al
 
 The risk scenarios (activity 5a, J49): #risques (EbiosRMRisque), with #casesStrategie (EbiosRMCaseStrategie), the cells of the risk map changed by the user. The risk treatment plan (activity 5b, J50): #mesures (EbiosRMMesure). How the risks are followed up (activity 5d, J53): #cadreSuivi, a formatted text.
 
+What a conversational robot proposed and the user has not validated yet (J71): #propositions (EbiosRMProposition).
+
 The risk origins (activity 2a): #categoriesSources and #categoriesObjectifs (EbiosRMCategorie), those of the knowledge base in a new study; #sourcesRisque (EbiosRMSourceRisque) and #couples (EbiosRMCouple), each couple a target objective of one risk origin.
 "
 Class {
@@ -71,7 +73,8 @@ Class {
 		'#casesStrategie => EbiosRMAttribut',
 		'#mesures => EbiosRMAttribut',
 		'#cadreSuivi => EbiosRMAttribut',
-		'#decoupageRisques => EbiosRMAttribut'
+		'#decoupageRisques => EbiosRMAttribut',
+		'#propositions => EbiosRMAttribut'
 	],
 	#category : 'EbiosRM-Modele',
 	#package : 'EbiosRM-Modele'
@@ -260,7 +263,7 @@ EbiosRMEtude class >> composants [
 
 	^ #( #misesAJour #echelles #participants #planning #missions #valeursMetier #biensSupports #evenementsRedoutes #referentiels
 	     #categoriesSources #categoriesObjectifs #sourcesRisque #couples #categoriesPartiesPrenantes #partiesPrenantes #criteresDangerosite #scenariosStrategiques #mesuresEcosysteme
-	     #phasesAttaque #categoriesActions #actionsElementaires #scenariosOperationnels #grillesCotation #elementsCotation #croisements #risques #casesStrategie #mesures )
+	     #phasesAttaque #categoriesActions #actionsElementaires #scenariosOperationnels #grillesCotation #elementsCotation #croisements #risques #casesStrategie #mesures #propositions )
 ]
 
 { #category : 'versions' }
@@ -798,7 +801,7 @@ EbiosRMEtude >> ajouterActionsDe: uneBase [
 		              (self de: self categoriesActions nommeComme: c) ifNil: [
 			              ajoutes := ajoutes + 1.
 			              self ajouter: c dans: #categoriesActions ] ].
-	^ ajoutes + (self ajouterManquants: (uneBase actionsDans: categories) dans: #actionsElementaires)
+	^ ajoutes + (self ajouterManquants: (uneBase actionsDans: categories phases: phases) dans: #actionsElementaires)
 ]
 
 { #category : 'attack base' }
@@ -854,7 +857,7 @@ EbiosRMEtude >> setBaseActions: uneBase [
 
 	phasesAttaque := uneBase phases asArray.
 	categoriesActions := (uneBase categoriesActionsDans: phasesAttaque) asArray.
-	actionsElementaires := (uneBase actionsDans: categoriesActions) asArray.
+	actionsElementaires := (uneBase actionsDans: categoriesActions phases: phasesAttaque) asArray.
 	actionsElementaires doWithIndex: [ :a :i | a reference: 'AE' , i printString ].
 	elementsCotation := (uneBase elementsCotationDans: categoriesActions) asArray
 ]
@@ -866,7 +869,7 @@ EbiosRMEtude >> aLesActionsDe: uneBase [
 	| sontLa |
 	sontLa := [ :miens :siens | siens allSatisfy: [ :e | (self de: miens nommeComme: e) notNil ] ].
 	^ (sontLa value: self phasesAttaque value: uneBase phases) and: [
-		  (sontLa value: self categoriesActions value: (uneBase categoriesActionsDans: #(  ))) and: [ sontLa value: self actionsElementaires value: (uneBase actionsDans: #(  )) ] ]
+		  (sontLa value: self categoriesActions value: (uneBase categoriesActionsDans: #(  ))) and: [ sontLa value: self actionsElementaires value: (uneBase actionsDans: #(  ) phases: #(  )) ] ]
 ]
 
 { #category : 'attack base' }
@@ -1265,4 +1268,53 @@ EbiosRMEtude >> changerDecoupageRisques: unCode [
 	unCode = self decoupageRisques ifTrue: [ ^ self ].
 	(self class decoupagesRisques anySatisfy: [ :paire | paire key = unCode ]) ifFalse: [ self error: 'Découpage inconnu : ' , unCode asString ].
 	self executer: 'Changer le découpage des risques' pendant: [ decoupageRisques := unCode ]
+]
+
+{ #category : 'propositions' }
+EbiosRMEtude >> propositions [
+	"The marks « à valider » (EbiosRMProposition)."
+
+	^ propositions ifNil: [ #(  ) ]
+]
+
+{ #category : 'propositions' }
+EbiosRMEtude >> propositionsDe: unCode [
+
+	^ self propositions select: [ :p | p activite = unCode ]
+]
+
+{ #category : 'propositions' }
+EbiosRMEtude >> estAValider: unElement [
+
+	^ (self memoriser: #elementsAValider par: [ (self propositions collect: [ :p | p element ]) asIdentitySet ]) includes: unElement
+]
+
+{ #category : 'propositions' }
+EbiosRMEtude >> proposer: desElements activite: unCode [
+	"Mark desElements as proposed by a robot, in the current action of the journal."
+
+	| marques |
+	marques := ((self propositionsDe: unCode) collect: [ :p | p element ]) asIdentitySet.
+	desElements do: [ :e |
+		(marques includes: e) ifFalse: [
+			marques add: e.
+			self ajouter: (EbiosRMProposition element: e activite: unCode) dans: #propositions ] ]
+]
+
+{ #category : 'propositions' }
+EbiosRMEtude >> valider: desPropositions [
+	"The user takes desPropositions on: their marks go, as one action."
+
+	desPropositions ifEmpty: [ ^ self ].
+	self executer: (desPropositions size = 1 ifTrue: [ 'Valider une proposition' ] ifFalse: [ 'Valider ' , desPropositions size printString , ' propositions' ]) pendant: [
+		propositions := self propositions reject: [ :p | desPropositions identityIncludes: p ] ]
+]
+
+{ #category : 'propositions' }
+EbiosRMEtude >> propositionsDeBase [
+	"What a robot proposed for the lists of the knowledge base, not validated yet (J72): a base has no marks, so it is not written before."
+
+	| listes |
+	listes := (categoriesSources , categoriesObjectifs , categoriesPartiesPrenantes , phasesAttaque , categoriesActions , actionsElementaires , elementsCotation) asIdentitySet.
+	^ self propositions select: [ :p | listes includes: p element ]
 ]

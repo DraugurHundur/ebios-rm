@@ -266,12 +266,6 @@ EbiosRMPageTraitement >> rafraichir [
 	controle text: self texteControle
 ]
 
-{ #category : 'importing' }
-EbiosRMPageTraitement >> raisonSansImport [
-
-	^ 'La stratégie et les mesures se saisissent dans l''application : elles sont liées aux risques de l''étude.'
-]
-
 { #category : 'accessing' }
 EbiosRMPageTraitement >> revenirBouton [
 
@@ -575,6 +569,14 @@ EbiosRMPageTraitement >> texteControle [
 
 { #category : 'initialization' }
 EbiosRMPageTraitement >> regleStatut [
+
+	^ self regleStatutOuVide
+		  obligatoire;
+		  yourself
+]
+
+{ #category : 'private' }
+EbiosRMPageTraitement >> regleStatutOuVide [
 	"« En cours », or a percentage: « 40 % » (EXI_M5_06). « En cours (40 %) », the text of the cell, is understood too."
 
 	| parmi |
@@ -593,7 +595,6 @@ EbiosRMPageTraitement >> regleStatut [
 		  modele: ''
 		  vide: nil;
 		  propositions: [ EbiosRMMesure statuts collect: [ :s | s -> s ] ];
-		  obligatoire;
 		  yourself
 ]
 
@@ -601,4 +602,94 @@ EbiosRMPageTraitement >> regleStatut [
 EbiosRMPageTraitement >> listesExportees [
 
 	^ { mesures }
+]
+
+{ #category : 'importing' }
+EbiosRMPageTraitement >> modeleImport [
+
+	^ self importsParmi: { self modeleImportPlan. self modeleImportStrategie }
+]
+
+{ #category : 'importing' }
+EbiosRMPageTraitement >> modeleImportPlan [
+	"The treatment plan (EXI_M5_05, EXI_M5_06), often kept in a spreadsheet."
+
+	| etude modele |
+	etude := self etude.
+	modele := EbiosRMModeleImport titre: 'Importer des mesures de sécurité' racine: etude.
+	modele colonne: (EbiosRMColonneImport nom: 'Mesure de sécurité' regle: EbiosRMRegleSaisie texte obligatoire lire: [ :m | m libelle ] ecrire: [ :m :v | m libelle: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Catégorie' regle: self regleCategorieImportee lire: [ :m | m categorie ] ecrire: [ :m :v | m categorie: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Risques' regle: (EbiosRMRegleSaisie references: [ etude risques ] modele: 'R1, R2') lire: [ :m | m risques ] ecrire: [ :m :v | m risques: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Élément concerné' regle: (EbiosRMRegleSaisie references: [ self elementsPossibles ] modele: 'VM1, BS2, F3') lire: [ :m | m elements ] ecrire: [ :m :v | m elements: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Responsable' regle: EbiosRMRegleSaisie texte lire: [ :m | m responsable ] ecrire: [ :m :v | m responsable: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Freins et difficultés' regle: EbiosRMRegleSaisie texte lire: [ :m | m freins ] ecrire: [ :m :v | m freins: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Coût' regle: EbiosRMRegleSaisie texte lire: [ :m | m cout ] ecrire: [ :m :v | m cout: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Charge' regle: EbiosRMRegleSaisie chargeEnJours lire: [ :m | m charge ] ecrire: [ :m :v | m charge: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Échéance' regle: EbiosRMRegleSaisie echeance lire: [ :m | m echeance ] ecrire: [ :m :v | m echeance: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Priorité' regle: (EbiosRMRegleSaisie parmi: EbiosRMMesure priorites) lire: [ :m | m priorite ] ecrire: [ :m :v | m priorite: v ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Statut'
+			 regle: self regleStatutOuVide
+			 lire: [ :m | (m statut = 'En cours' ifTrue: [ m avancement ]) ifNil: [ m statut ] ]
+			 ecrire: [ :m :v | v ifNotNil: [ v isInteger ifTrue: [ m avancement: v ] ifFalse: [ m statut: v ] ] ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Commentaires' regle: EbiosRMRegleSaisie texte lire: [ :m | m commentaires ] ecrire: [ :m :v | m commentaires: v ]).
+	modele cle: 'Mesure de sécurité'.
+	modele ignorer: #( 'Réf.' ).
+	modele existants: [ etude mesures ] creer: [ EbiosRMMesure new ] ajouter: [ :m | etude ajouter: m dans: #mesures ].
+	^ modele
+]
+
+{ #category : 'importing' }
+EbiosRMPageTraitement >> modeleImportStrategie [
+
+	| etude modele |
+	etude := self etude.
+	modele := EbiosRMModeleImport titre: 'Importer la stratégie de traitement des risques' racine: etude.
+	modele colonne: (EbiosRMColonneImport nom: 'Réf.' regle: EbiosRMRegleSaisie texte obligatoire lire: [ :r | r reference ] ecrire: [ :r :v |  ]).
+	modele colonne: (EbiosRMColonneImport verification: 'Risque' lire: [ :r | r libelle ifNil: [ '' ] ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Stratégie'
+			 regle: self regleStrategieForcee
+			 lire: [ :r | (r evaluation: #strategie) forcee ]
+			 ecrire: [ :r :v | v ifNotNil: [ self decider: v pour: r ] ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Justification'
+			 regle: EbiosRMRegleSaisie texte
+			 lire: [ :r | (r evaluation: #strategie) justification ifNil: [ '' ] ]
+			 ecrire: [ :r :v | (r evaluation: #strategie) estForcee ifTrue: [ r justifier: #strategie par: v ] ]).
+	modele cle: 'Réf.'.
+	modele ignorer: #( 'Gravité' 'Vraisemblance' 'Niveau de risque' 'Mesures' ).
+	modele noter: 'La stratégie est celle de la case du risque ; seule celle suivie de « (forcée) » est importée, avec sa justification.'.
+	modele existants: [ etude risques ] creer: [ nil ] ajouter: [ :r |  ].
+	modele sansCreation: 'Ce risque n''est pas dans l''étude : les risques s''importent dans l''activité 5a.'.
+	^ modele
+]
+
+{ #category : 'importing' }
+EbiosRMPageTraitement >> regleCategorieImportee [
+	"« Sans catégorie » is how the export writes none."
+
+	| parmi |
+	parmi := EbiosRMRegleSaisie parmi: EbiosRMMesure categories.
+	^ EbiosRMRegleSaisie new
+		  setAnalyse: [ :texte | (EbiosRMCleTexte de: texte) = (EbiosRMCleTexte de: 'Sans catégorie') ifTrue: [ nil ] ifFalse: [ parmi analyser: texte ] ]
+		  affichage: [ :c | c ]
+		  modele: ''
+		  vide: nil
+]
+
+{ #category : 'importing' }
+EbiosRMPageTraitement >> regleStrategieForcee [
+	"A strategy without the mark « (forcée) » is that of the cell: nil."
+
+	| parmi |
+	parmi := EbiosRMRegleSaisie parmi: EbiosRMStrategie toutes.
+	^ EbiosRMRegleSaisie new
+		  setAnalyse: [ :texte |
+			  | valeur |
+			  valeur := parmi analyser: (texte copyReplaceAll: '(forcée)' with: '') trimBoth.
+			  (texte includesSubstring: '(forcée)') ifTrue: [ valeur ] ifFalse: [ nil ] ]
+		  affichage: [ :s | s , ' (forcée)' ]
+		  modele: ''
+		  vide: nil
 ]

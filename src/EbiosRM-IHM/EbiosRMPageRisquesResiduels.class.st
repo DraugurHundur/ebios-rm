@@ -324,12 +324,6 @@ EbiosRMPageRisquesResiduels >> rafraichirRisques [
 	self rafraichirBoutons
 ]
 
-{ #category : 'importing' }
-EbiosRMPageRisquesResiduels >> raisonSansImport [
-
-	^ 'Les risques résiduels s''évaluent dans l''application, sur la cartographie ou dans le tableau.'
-]
-
 { #category : 'actions' }
 EbiosRMPageRisquesResiduels >> reevaluer: unRisque gravite: g vraisemblance: v [
 	"A risk dropped in another cell of the map (EXI_M5_08)."
@@ -531,4 +525,61 @@ EbiosRMPageRisquesResiduels >> rafraichirFiches [
 EbiosRMPageRisquesResiduels >> risqueDeLaFiche [
 
 	^ listeFiches selectedItem ifNotNil: [ :r | (self etude risques identityIncludes: r) ifTrue: [ r ] ifFalse: [ nil ] ]
+]
+
+{ #category : 'importing' }
+EbiosRMPageRisquesResiduels >> modeleImport [
+
+	^ self importsParmi: { self modeleImportNiveaux. self modeleImportFiches }
+]
+
+{ #category : 'importing' }
+EbiosRMPageRisquesResiduels >> modeleImportNiveaux [
+	"The residual levels (EXI_M5_08), from the summary."
+
+	| etude modele |
+	etude := self etude.
+	modele := EbiosRMModeleImport titre: 'Importer les niveaux résiduels des risques' racine: etude.
+	modele colonne: (EbiosRMColonneImport nom: 'Réf.' regle: EbiosRMRegleSaisie texte obligatoire lire: [ :r | r reference ] ecrire: [ :r :v |  ]).
+	modele colonne: (EbiosRMColonneImport verification: 'Risque' lire: [ :r | r libelle ifNil: [ '' ] ]).
+	modele colonne: ((EbiosRMColonneImport
+			  nom: 'Gravité résiduelle'
+			  regle: (self regleNiveau: [ (etude echelleDe: 'gravite') ifNil: [ #(  ) ] ifNotNil: [ :e | e niveaux ] ])
+			  lire: [ :r | r graviteResiduelle ]
+			  ecrire: [ :r :v | v ifNotNil: [ r reevaluerGravite: v vraisemblance: r vraisemblanceResiduelle ] ])
+			 modifiableSi: [ :r | r gravite notNil and: [ r vraisemblance notNil ] ];
+			 yourself).
+	modele colonne: ((EbiosRMColonneImport
+			  nom: 'Vraisemblance résiduelle'
+			  regle: (self regleNiveau: [ (etude echelleDe: 'vraisemblance') ifNil: [ #(  ) ] ifNotNil: [ :e | e niveaux ] ])
+			  lire: [ :r | r vraisemblanceResiduelle ]
+			  ecrire: [ :r :v | v ifNotNil: [ r reevaluerGravite: r graviteResiduelle vraisemblance: v ] ])
+			 modifiableSi: [ :r | r gravite notNil and: [ r vraisemblance notNil ] ];
+			 yourself).
+	modele colonne: (EbiosRMColonneImport nom: 'Justification' regle: EbiosRMRegleSaisie texte lire: [ :r | r justificationResiduelle ] ecrire: [ :r :v | r justificationResiduelle: v ]).
+	modele cle: 'Réf.'.
+	modele ignorer: #( 'Gravité initiale' 'Vraisemblance initiale' 'Niveau initial' 'Mesures' 'Niveau résiduel' ).
+	modele existants: [ etude risques ] creer: [ nil ] ajouter: [ :r |  ].
+	modele sansCreation: 'Ce risque n''est pas dans l''étude : les risques s''importent dans l''activité 5a.'.
+	^ modele
+]
+
+{ #category : 'importing' }
+EbiosRMPageRisquesResiduels >> modeleImportFiches [
+	"The texts of the sheets (EXI_M5_12), from the list of the residual risks."
+
+	| etude modele |
+	etude := self etude.
+	modele := EbiosRMModeleImport titre: 'Importer les fiches des risques résiduels' racine: etude.
+	modele colonne: (EbiosRMColonneImport nom: 'Réf.' regle: EbiosRMRegleSaisie texte obligatoire lire: [ :r | r referenceResiduelle ] ecrire: [ :r :v |  ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Risque résiduel' regle: EbiosRMRegleSaisie texte lire: [ :r | r libelleResiduel ] ecrire: [ :r :v | r libelleResiduel: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Description' regle: EbiosRMRegleSaisie texte lire: [ :r | r descriptionResiduelle ] ecrire: [ :r :v | r descriptionResiduelle: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Vulnérabilités résiduelles' regle: EbiosRMRegleSaisie texte lire: [ :r | r vulnerabilitesResiduelles ] ecrire: [ :r :v | r vulnerabilitesResiduelles: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Facteurs aggravants' regle: EbiosRMRegleSaisie texte lire: [ :r | r facteursAggravants ] ecrire: [ :r :v | r facteursAggravants: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Gestion du risque résiduel' regle: EbiosRMRegleSaisie texte lire: [ :r | r suiviResiduel ] ecrire: [ :r :v | r suiviResiduel: v ]).
+	modele cle: 'Réf.'.
+	modele ignorer: #( 'Gravité' 'Vraisemblance' 'Niveau' 'Événements redoutés' 'Mesures' ).
+	modele existants: [ etude risques ] creer: [ nil ] ajouter: [ :r |  ].
+	modele sansCreation: 'Ce risque n''est pas dans l''étude : les risques s''importent dans l''activité 5a.'.
+	^ modele
 ]

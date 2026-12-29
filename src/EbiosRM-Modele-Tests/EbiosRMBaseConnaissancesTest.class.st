@@ -124,3 +124,33 @@ EbiosRMBaseConnaissancesTest >> testFusion [
 	etude journal annuler.
 	self assert: etude categoriesSources size equals: 7
 ]
+
+{ #category : 'tests' }
+EbiosRMBaseConnaissancesTest >> testEcrireDepuisUneEtude [
+	"A new study made with the base written has the same lists, criteria and grids (J72)."
+
+	| etude autre base |
+	etude := EbiosRMExempleBiotech atelier4b.
+	etude executer: 'Adapter' pendant: [
+		etude phasesAttaque: etude phasesAttaque reversed.
+		etude categoriesSources first libelle: 'Guillemets " et \ é'; description: 'Deux' , String lf , 'lignes'.
+		etude actionsElementaires first phase: etude phasesAttaque first.
+		etude categoriesActions last phase: nil.
+		etude ajouter: (EbiosRMActionElementaire libelle: 'Sans catégorie' categorie: nil) dans: #actionsElementaires.
+		(etude critereDangerosite: 'confiance') nom: 'Loyauté'.
+		(etude grilleCotation: 'probabilite') ajouterNiveau: 'Certaine'.
+		((etude grilleCotation: 'probabilite') niveau: 2) seuil: 12.5 ].
+	base := EbiosRMBaseConnaissances deEtude: etude nom: 'Santé'.
+	base ecrireDans: fichier.
+	self deny: (fichier contents includesSubstring: etude nom).
+	autre := EbiosRMEtude nouvelleAvec: (EbiosRMBaseConnaissances lire: fichier).
+	self assert: (EbiosRMBaseConnaissances deEtude: autre nom: 'Santé') texteJson equals: base texteJson.
+	self assert: autre actionsElementaires first phasePropre identicalTo: autre phasesAttaque first.
+	self assert: autre categoriesSources first description equals: 'Deux' , String lf , 'lignes'.
+	self assert: (autre grilleCotation: 'probabilite') niveaux size equals: 5.
+	self assert: ((autre grilleCotation: 'probabilite') niveau: 2) seuil equals: 12.5.
+	self assert: (EbiosRMControleLiens de: autre) estCorrect.
+	"A study may have no list at all: its base has none either."
+	etude executer: 'Vider' pendant: [ etude elementsCotation copy do: [ :e | etude retirer: e de: #elementsCotation ] ].
+	self assert: ((EbiosRMBaseConnaissances deEtude: etude nom: 'Santé') section: 'elementsCotation') isEmpty
+]

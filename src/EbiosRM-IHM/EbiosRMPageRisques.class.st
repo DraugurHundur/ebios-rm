@@ -478,12 +478,6 @@ EbiosRMPageRisques >> rafraichirRisques [
 	risques whenLignesDo: [ :lignes | self dessinerCarte ]
 ]
 
-{ #category : 'importing' }
-EbiosRMPageRisques >> raisonSansImport [
-
-	^ 'Les risques viennent des scénarios des ateliers 3 et 4 (« Ajouter les risques des scénarios ») ; les autres se saisissent dans l''application.'
-]
-
 { #category : 'accessing' }
 EbiosRMPageRisques >> retirerRisqueBouton [
 
@@ -582,4 +576,57 @@ EbiosRMPageRisques >> parChemin [
 EbiosRMPageRisques >> listesExportees [
 
 	^ { risques }
+]
+
+{ #category : 'importing' }
+EbiosRMPageRisques >> modeleImport [
+	"The origin comes first: it tells whether the levels are typed or computed."
+
+	| etude modele |
+	etude := self etude.
+	modele := EbiosRMModeleImport titre: 'Importer des risques' racine: etude.
+	modele colonne: (EbiosRMColonneImport nom: 'Risque' regle: EbiosRMRegleSaisie texte obligatoire lire: [ :r | r libelle ] ecrire: [ :r :v | r libelle: v ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Scénario ou événement'
+			 regle: (EbiosRMRegleSaisie designation: [ etude scenariosStrategiques asArray , etude cheminsAttaque asArray , etude evenementsRedoutes asArray ] modele: 'SS1')
+			 lire: [ :r | r origine ]
+			 ecrire: [ :r :v | self donnerOrigine: v a: r ]).
+	modele colonne: ((EbiosRMColonneImport
+			  nom: 'Gravité'
+			  regle: (self regleNiveau: [ (etude echelleDe: 'gravite') ifNil: [ #(  ) ] ifNotNil: [ :e | e niveaux ] ])
+			  lire: [ :r | r gravite ]
+			  ecrire: [ :r :v | r graviteDirecte: v ])
+			 modifiableSi: [ :r | r graviteSaisie ];
+			 yourself).
+	modele colonne: ((EbiosRMColonneImport
+			  nom: 'Vraisemblance'
+			  regle: (self regleNiveau: [ (etude echelleDe: 'vraisemblance') ifNil: [ #(  ) ] ifNotNil: [ :e | e niveaux ] ])
+			  lire: [ :r | r vraisemblance ]
+			  ecrire: [ :r :v | r vraisemblanceDirecte: v ])
+			 modifiableSi: [ :r | r estIntentionnel not ];
+			 yourself).
+	modele colonne: (EbiosRMColonneImport nom: 'Description' regle: EbiosRMRegleSaisie texte lire: [ :r | r description ] ecrire: [ :r :v | r description: v ]).
+	modele cle: 'Risque'; completerCle: #( 'Scénario ou événement' ).
+	modele ignorer: #( 'Réf.' 'Source de risque' 'Catégorie de source' 'D''après' ).
+	modele noter: 'La gravité et la vraisemblance d''un risque tiré d''un scénario sont calculées : elles ne sont pas importées.'.
+	modele refuserNouvelleSi: [ :valeurs | self raisonDeRefuser: (valeurs at: 'Scénario ou événement' ifAbsent: [ nil ]) ].
+	modele existants: [ etude risques ] creer: [ EbiosRMRisque new ] ajouter: [ :r | etude ajouter: r dans: #risques ].
+	^ modele
+]
+
+{ #category : 'importing' }
+EbiosRMPageRisques >> donnerOrigine: unElement a: unRisque [
+
+	(unElement isKindOf: EbiosRMScenarioStrategique) ifTrue: [ ^ unRisque setScenario: unElement ].
+	(unElement isKindOf: EbiosRMCheminAttaque) ifTrue: [ ^ unRisque setChemin: unElement ].
+	unRisque evenement: unElement
+]
+
+{ #category : 'importing' }
+EbiosRMPageRisques >> raisonDeRefuser: uneOrigine [
+	"A scenario or a path has only one risk: a second one, under another name, would count it twice."
+
+	(uneOrigine isNil or: [ uneOrigine isKindOf: EbiosRMEvenementRedoute ]) ifTrue: [ ^ nil ].
+	^ (self etude risques detect: [ :r | r origine == uneOrigine ] ifNone: [ ^ nil ]) in: [ :r |
+		  uneOrigine reference , ' a déjà un risque dans l''étude, ' , (EbiosRMPageScenarios texteDeLien: r) , ' : donnez-lui le même nom dans le fichier pour le mettre à jour.' ]
 ]

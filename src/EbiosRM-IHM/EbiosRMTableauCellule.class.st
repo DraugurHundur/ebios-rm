@@ -180,6 +180,8 @@ EbiosRMTableauCellule >> visitStringColumnEditable: aTableColumn on: content [
 					 aTableColumn accepter: presenter text asString pour: element dans: tableau ])
 					ifTrue: [ tableau editerVoisine: element colonne: aTableColumn sens: paire value ]
 					ifFalse: [ self refuser: (tableau refusDe: element colonne: aTableColumn) dans: presenter ] ] ] ].
+	"Else the editor of Pharo keeps Ctrl+S: nothing was saved (W5)."
+	EbiosRMRaccourcis relayerDans: morph textArea depuis: tableau.
 	presenter adapter applyStyle.
 	refuse ifNotNil: [ self signaler: refuse dans: presenter ].
 	self addCellMorph: morph column: aTableColumn.

@@ -23,14 +23,15 @@ EbiosRMSyntheseVersions >> defaultLayout [
 { #category : 'initialization' }
 EbiosRMSyntheseVersions >> initializePresenters [
 
-	tableau := self newTable.
+	"The long texts wrap: the last column was cut at the default size (W5b)."
+	tableau := self instantiate: EbiosRMTableau.
 	tableau
-		addColumn: ((SpStringTableColumn title: 'Version' evaluated: [ :each | each key version ]) width: 60);
-		addColumn: ((SpStringTableColumn title: 'Date' evaluated: [ :each | each key date ifNil: [ '' ] ifNotNil: [ :d | d ddmmyyyy ] ]) width: 90);
-		addColumn: ((SpStringTableColumn title: 'Cycle' evaluated: [ :each | each key libelleCycle ]) width: 130);
-		addColumn: (SpStringTableColumn title: 'Modifications majeures' evaluated: [ :each | each key modifications ]);
-		addColumn: ((SpStringTableColumn title: 'Ateliers déclarés' evaluated: [ :each | ', ' join: (each key ateliers collect: [ :n | n printString ]) ]) width: 110);
-		addColumn: (SpStringTableColumn title: 'Activités modifiées' evaluated: [ :each | self resume: each value ]).
+		addColumn: ((EbiosRMColonne title: 'Version' evaluated: [ :each | each key version ]) width: 60);
+		addColumn: ((EbiosRMColonne title: 'Date' evaluated: [ :each | each key date ifNil: [ '' ] ifNotNil: [ :d | d ddmmyyyy ] ]) width: 90; triPar: [ :each | each key date ifNotNil: [ :d | d asDate julianDayNumber ] ]);
+		addColumn: ((EbiosRMColonne title: 'Cycle' evaluated: [ :each | each key libelleCycle ]) width: 130);
+		addColumn: (EbiosRMColonne title: 'Modifications majeures' evaluated: [ :each | each key modifications ]);
+		addColumn: ((EbiosRMColonne title: 'Ateliers déclarés' evaluated: [ :each | ', ' join: (each key ateliers collect: [ :n | n printString ]) ]) width: 110);
+		addColumn: (EbiosRMColonne title: 'Activités modifiées' evaluated: [ :each | self resume: each value ]).
 	self rafraichir.
 	etude journal ifNotNil: [ :journal | journal whenModifieeDo: [ :annonce | self rafraichir ] for: self ]
 ]

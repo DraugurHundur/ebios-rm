@@ -110,7 +110,8 @@ EbiosRMGraphePresenter >> montrerDessin [
 			ifNil: [ self cadrer: canvas ]
 			ifNotNil: [
 				canvas camera scale: cadrage key.
-				self placer: canvas coin: cadrage value ] ].
+				self placer: canvas coin: cadrage value ].
+		self completer: canvas ].
 	(differe == true and: [ aMontrer notNil ]) ifTrue: [ self rendreVisible: aMontrer ]
 ]
 
@@ -191,6 +192,11 @@ EbiosRMGraphePresenter >> rendreVisible: unObjet [
 	"Never past the top left corner of the drawing: no empty band on that side."
 	self placer: canvas coin: (coin max: canvas encompassingRectangle origin - (10 @ 10)).
 	cadrage := canvas camera scale -> (canvas camera fromPixelToSpace: 0 @ 0)
+]
+
+{ #category : 'private' }
+EbiosRMGraphePresenter >> completer: aCanvas [
+	"The graph has just been drawn in aCanvas: a subclass adds here what is for the screen only, not for the exports."
 ]
 
 { #category : 'private' }

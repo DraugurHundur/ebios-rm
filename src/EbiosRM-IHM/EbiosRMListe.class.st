@@ -150,7 +150,7 @@ EbiosRMListe >> defaultLayout [
 				                 vAlignCenter;
 				                 yourself.
 			(criteres values asArray copyFrom: debut to: (debut + parLigne - 1 min: criteres size)) do: [ :selecteur | criteresLigne add: selecteur ].
-			debut + parLigne > criteres size ifTrue: [ criteresLigne add: effacer expand: false ].
+			debut + parLigne > criteres size ifTrue: [ criteresLigne add: effacer width: 140 ].
 			disposition add: criteresLigne expand: false ] ].
 	^ disposition
 		  add: tableau;

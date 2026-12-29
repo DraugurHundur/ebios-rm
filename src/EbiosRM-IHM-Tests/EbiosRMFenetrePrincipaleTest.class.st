@@ -654,12 +654,13 @@ EbiosRMFenetrePrincipaleTest >> dansLInterface: aBlock [
 
 { #category : 'tests' }
 EbiosRMFenetrePrincipaleTest >> testImporterDansLaPage [
-	"No page of phase 2 imports anything: the command says so (J24). The pages of the workshops will answer #modeleImport."
+	"The follow-up imports nothing: the command says why."
 
 	principale nouvelle.
+	principale aller: '5d'.
 	principale importer.
 	self assert: (self fenetresDe: EbiosRMDemandeImport) isEmpty.
-	self assert: ((self presenterDe: EbiosRMMessage) texte text asString) equals: 'Cette page n''a rien à importer.'
+	self assert: ((self presenterDe: EbiosRMMessage) texte text asString) equals: principale page raisonSansImport
 ]
 
 { #category : 'tests' }
@@ -869,8 +870,8 @@ EbiosRMFenetrePrincipaleTest >> testEvaluation [
 	html := principale exportation html contenu.
 	self assert: (html includesSubstring: '<td>Importante</td><td>Significative</td><td>Importante</td><td>Élevée</td>').
 	self assert: (html includesSubstring: 'rançongiciel').
-	principale importer.
-	self assert: ((self presenterDe: EbiosRMMessage) texte text asString includesSubstring: 'activité 2a')
+	"The assessment is imported here since J67 (EbiosRMImportPagesTest)."
+	self assert: page modeleImport titre equals: 'Importer l''évaluation des couples SR/OV'
 ]
 
 { #category : 'tests' }
@@ -1449,7 +1450,7 @@ EbiosRMFenetrePrincipaleTest >> testCotation [
 	self assert: scenario vraisemblanceDirecte texte equals: 'V3'.
 	self assert: scenario modes first vraisemblanceDirecte texte equals: 'V2'.
 	"A grid: threshold and title, then its CSV with a fifth level."
-	self assert: page modeleImport isNil.
+	self assert: page modeleImport titre equals: 'Importer dans l''activité 4b'.
 	importer := [ :csv |
 	            import := EbiosRMImport donnees: (EbiosRMDonneesImport csv: csv) modele: page modeleImport.
 	            import politique: #mettreAJour.

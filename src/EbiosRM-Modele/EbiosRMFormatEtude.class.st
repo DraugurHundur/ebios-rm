@@ -1,7 +1,7 @@
 "
 I am the format of the files of EBIOS RM studies (see docs/format-fichier.md).
 
-The schema 1 is that of the version 1.0 and does not change any more (J58): every change of #signature needs a new schema and its migration, see EbiosRMFormat. outils/essai-format.sh opens a study of the schema 1 kept for ever.
+The schema 1 is that of the version 1.0, the schema 2 that of the version 1.1 (#propositions, J71). A schema delivered does not change any more (J58): every change of #signature needs a new schema and its migration, see EbiosRMFormat. outils/essai-format.sh opens a study of each schema, kept for ever.
 "
 Class {
 	#name : 'EbiosRMFormatEtude',
@@ -17,7 +17,7 @@ Class {
 { #category : 'accessing' }
 EbiosRMFormatEtude >> schemaCourant [
 
-	^ 1
+	^ 2
 ]
 
 { #category : 'accessing' }
@@ -58,7 +58,8 @@ EbiosRMFormatEtude >> types [
 		  ('Croisement' -> EbiosRMCroisement).
 		  ('Risque' -> EbiosRMRisque).
 		  ('CaseStrategie' -> EbiosRMCaseStrategie).
-		  ('Mesure' -> EbiosRMMesure) } asDictionary
+		  ('Mesure' -> EbiosRMMesure).
+		  ('Proposition' -> EbiosRMProposition) } asDictionary
 ]
 
 { #category : 'reading' }
@@ -97,7 +98,7 @@ EbiosRMFormatEtude >> valeur: uneValeur estDeNature: uneNature [
 EbiosRMFormatEtude >> obligatoires [
 	"The attributes that the application always fills, and that the pages rely on. Never a link that the removal of its target empties: the study would not open again (a level of a cell of the maps, until the review after J56)."
 
-	^ #( 'reference' 'versionMajeure' 'versionMineure' 'niveaux' 'prefixe' 'Critere code' 'Echelle code' 'GrilleCotation code' 'Critere nom' 'Echelle nom' 'GrilleCotation nom' 'roles' 'cycle' 'version' 'Niveau echelle' 'Exigence referentiel' 'CaseStrategie strategie' )
+	^ #( 'reference' 'versionMajeure' 'versionMineure' 'niveaux' 'prefixe' 'Critere code' 'Echelle code' 'GrilleCotation code' 'Critere nom' 'Echelle nom' 'GrilleCotation nom' 'roles' 'cycle' 'version' 'Niveau echelle' 'Exigence referentiel' 'CaseStrategie strategie' 'Proposition element' 'Proposition activite' )
 ]
 
 { #category : 'reading' }
@@ -143,6 +144,8 @@ EbiosRMFormatEtude >> natures [
 			             ('versObjectif' -> { EbiosRMActionScenario }).
 			             ('modes' -> { EbiosRMModeOperatoire }).
 			             ('elements' -> { EbiosRMObjet }).
+			             ('propositions' -> { EbiosRMProposition }).
+			             ('Proposition element' -> EbiosRMElement).
 			             ('Couple evenements' -> { EbiosRMEvenementRedoute }).
 			             ('CheminAttaque evenements' -> { EbiosRMEvenementStrategique }).
 			             ('releve' -> #( #texte )).
@@ -227,4 +230,11 @@ EbiosRMFormatEtude >> verifierScenarios: uneEtude [
 		libres := restantes reject: [ :a | a predecesseurs anySatisfy: [ :p | restantes includes: p ] ].
 		libres isEmpty ] whileFalse: [ restantes removeAll: libres ].
 		restantes ifNotEmpty: [ self illisible: 'actions en boucle dans ' , s reference ] ]
+]
+
+{ #category : 'migrations' }
+EbiosRMFormatEtude >> migrerDepuis1: donnees [
+	"Version 1.1: the marks of what a robot proposed."
+
+	((donnees at: 'elements') detect: [ :e | (e at: 'type') = 'Etude' ]) at: 'attributs' ifPresent: [ :a | a at: 'propositions' put: #(  ) ]
 ]

@@ -209,6 +209,8 @@ EbiosRMRegleSaisie class >> niveau: unTexte parmi: desNiveaux [
 	cle := EbiosRMCleTexte de: unTexte.
 	trouves := desNiveaux select: [ :each |
 		           (EbiosRMCleTexte de: each texte) = cle or: [ each valeur printString = cle or: [ (EbiosRMCleTexte de: each libelle) = cle ] ] ].
+	"« G3 – Grave », as the exports write it, or « G3 Grave », as the message below does (W5)."
+	trouves ifEmpty: [ trouves := desNiveaux select: [ :each | (self motsDe: each texte , ' ' , each libelle) = (self motsDe: unTexte) ] ].
 	trouves ifEmpty: [ trouves := desNiveaux select: [ :each | (EbiosRMCleTexte de: each libelle) beginsWith: cle ] ].
 	trouves size = 1 ifTrue: [ ^ trouves first ].
 	^ EbiosRMSaisieInvalide signal:
@@ -525,4 +527,86 @@ EbiosRMRegleSaisie class >> pourcentage [
 		  affichage: [ :nombre | nombre printString , ' %' ]
 		  modele: '0 à 100 %'
 		  vide: nil
+]
+
+{ #category : 'choices' }
+EbiosRMRegleSaisie class >> designation: unBloc modele: unExemple [
+	"One element among those that unBloc answers, written with its reference and its name: « ER1 Fuite de données ». The name counts more than the reference, that another study may give to something else; one of the two is enough (J67)."
+
+	^ self new
+		  setAnalyse: [ :texte | self designe: texte parmi: unBloc value ]
+		  affichage: [ :unElement | (unElement reference ifNil: [ '' ]) , ' ' , (unElement libelle ifNil: [ '' ]) ]
+		  modele: unExemple
+		  vide: nil
+]
+
+{ #category : 'choices' }
+EbiosRMRegleSaisie class >> designe: unTexte parmi: desElements [
+
+	| cle nom trouves cleDe |
+	cleDe := [ :x | EbiosRMColonneImport normaliser: (x ifNil: [ '' ]) ].
+	cle := cleDe value: unTexte.
+	trouves := desElements select: [ :e | (cleDe value: (e reference ifNil: [ '' ]) , ' ' , (e libelle ifNil: [ '' ])) = cle ].
+	trouves ifNotEmpty: [ ^ trouves first ].
+	nom := cleDe value: (self sansReference: unTexte).
+	nom ifEmpty: [ trouves := desElements select: [ :e | (cleDe value: e reference) = cle ] ] ifNotEmpty: [
+		trouves := desElements select: [ :e | (cleDe value: e libelle) = nom ] ].
+	trouves size = 1 ifTrue: [ ^ trouves first ].
+	^ EbiosRMSaisieInvalide signal: (trouves
+			   ifEmpty: [ '« ' , unTexte , ' » n''est pas dans l''étude.' ]
+			   ifNotEmpty: [ 'Plusieurs éléments s''appellent « ' , nom , ' » : ' , (', ' join: (trouves collect: [ :e | e reference ])) , '.' ])
+]
+
+{ #category : 'choices' }
+EbiosRMRegleSaisie class >> sansReference: unTexte [
+	"« SS1 Un concurrent vole… » without « SS1 »; a text without reference is unchanged."
+
+	| texte mot lettres |
+	texte := unTexte trimBoth.
+	mot := texte copyUpTo: Character space.
+	lettres := mot copyUpTo: (mot detect: [ :c | c isDigit ] ifNone: [ ^ texte ]).
+	((lettres size between: 1 and: 3) and: [
+		 (lettres allSatisfy: [ :c | c isUppercase ]) and: [ (mot allButFirst: lettres size) allSatisfy: [ :c | c isDigit ] ] ]) ifFalse: [ ^ texte ].
+	^ (texte allButFirst: mot size) trimBoth
+]
+
+{ #category : 'choices' }
+EbiosRMRegleSaisie class >> nomDe: unElement [
+	"The name of an element for an import, its reference when it has none."
+
+	| nom |
+	nom := (unElement libelle ifNil: [ '' ]) trimBoth.
+	^ nom ifEmpty: [ unElement reference ifNil: [ '' ] ]
+]
+
+{ #category : 'choices' }
+EbiosRMRegleSaisie class >> numeroEtNom [
+	"The number of an element written « 2. Corruption d'un salarié » by an export, or « 2 »; 0 when empty (J70)."
+
+	^ self new
+		  setAnalyse: [ :texte |
+			  | chiffres |
+			  chiffres := texte copyUpTo: $..
+			  self entierDe: chiffres entre: 1 et: 1000 ]
+		  affichage: [ :unNombre | unNombre printString ]
+		  modele: '1'
+		  vide: 0
+]
+
+{ #category : 'choices' }
+EbiosRMRegleSaisie class >> nomSansReference [
+	"The name of an element written « SS1 Un concurrent vole… » by an export: the reference is left out, the study that imports gives its own (J67)."
+
+	^ self new
+		  setAnalyse: [ :texte | (self sansReference: texte) ifEmpty: [ texte trimBoth ] ]
+		  affichage: [ :texte | texte asString ]
+		  modele: ''
+		  vide: ''
+]
+
+{ #category : 'private' }
+EbiosRMRegleSaisie class >> motsDe: unTexte [
+	"The words of unTexte, without the dash nor the punctuation between them."
+
+	^ ((EbiosRMCleTexte de: unTexte) collect: [ :c | c isAlphaNumeric ifTrue: [ c ] ifFalse: [ Character space ] ]) substrings
 ]

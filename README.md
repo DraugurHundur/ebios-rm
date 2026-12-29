@@ -7,6 +7,8 @@ Application libre d'analyse de risque selon la méthode [EBIOS Risk Manager](htt
 - **Saisie guidée** des cinq ateliers, avec des contrôles qui signalent ce qui manque sans jamais bloquer.
 - **Graphes et cartographies** tirés de la saisie.
 - **Exports** en HTML, CSV et PNG, dont un rapport complet. Pas d'export Word.
+- **Aide d'un robot conversationnel**, si vous le voulez : l'application prépare la question et reprend la réponse, à relire et à valider. Elle n'est reliée à aucun robot et n'envoie rien.
+- **Imports** CSV et JSON, dont un fichier qui remplit plusieurs tableaux.
 - **Étude d'exemple** fournie : la société de biotechnologie du guide de l'ANSSI.
 
 ## Installer
@@ -19,7 +21,7 @@ Le programme n'est pas signé : Windows peut afficher un avertissement au premie
 
 ## À savoir avant de l'utiliser
 
-- **Les études ne sont pas chiffrées.** Une étude décrit vos points faibles : lisez le chapitre 6 du [guide](docs/guide/guide.md), « Protéger vos études ».
+- **Les études ne sont pas chiffrées.** Une étude décrit vos points faibles : lisez le chapitre 7 du [guide](docs/guide/guide.md), « Protéger vos études ».
 - **L'application n'est pas labellisée**, et l'ANSSI ne l'a ni approuvée ni évaluée. Elle vise le cahier des charges du label v3.1 ; la [matrice de conformité](docs/conformite.md) donne l'état de chaque exigence et les écarts.
 - **Les textes des fiches méthode de l'ANSSI ne sont pas fournis**, car leur réutilisation demande son accord. Une base de connaissances rédigée pour l'application les remplace.
 - Elle est essayée sous Windows 10 et sous Linux (Debian). C'est un outil pour un poste : pas de travail à plusieurs sur la même étude.

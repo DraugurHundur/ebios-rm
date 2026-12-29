@@ -4,7 +4,7 @@ I am the page of the options (J58), in three parts, because they do not go to th
 - of this study on this computer (EbiosRMPreferences): the folder of its backup. A path means nothing elsewhere, and would tell the readers of the study about the computer;
 - of this computer: the interval between two backups, the display, the knowledge base of the new studies.
 
-« Ajouter une base… » merges the lists of a knowledge base (EbiosRMBaseConnaissances) into the study.
+« Ajouter une base… » merges the lists of a knowledge base (EbiosRMBaseConnaissances) into the study; « Écrire une base… » writes one from the study (J72).
 "
 Class {
 	#name : 'EbiosRMPageOptions',
@@ -20,6 +20,7 @@ Class {
 		'intervalle',
 		'affichage',
 		'ajouterBase',
+		'ecrireBase',
 		'base',
 		'choisirBase',
 		'baseFournie'
@@ -106,7 +107,7 @@ EbiosRMPageOptions >> defaultLayout [
 		  add: (self ligne: 'Risques à ajouter (5a)' avec: decoupage) expand: false;
 		  add: (self ligne: 'Évaluation de la vraisemblance (4b)' avec: methode) expand: false;
 		  add: (self ligne: 'Calcul de la méthode avancée (4b)' avec: algorithme) expand: false;
-		  add: (self ligne: 'Listes : catégories, actions, aides' avec: ajouterBase) expand: false;
+		  add: (self ligne: 'Listes : catégories, actions, aides' avec: (SpBoxLayout newLeftToRight spacing: 8; add: ajouterBase; add: ecrireBase; yourself)) expand: false;
 		  add: (self sousTitre: 'Cette étude, sur ce poste – jamais écrit dans l''étude') expand: false;
 		  add: (SpBoxLayout newLeftToRight
 				   spacing: 8;
@@ -183,6 +184,11 @@ EbiosRMPageOptions >> initializePresenters [
 		               help: 'Ajoute à l''étude les éléments d''un fichier de base (JSON) qui manquent, par leur nom. Les critères et les grilles de l''étude ne changent pas.';
 		               action: [ self ajouterBase ];
 		               yourself.
+	ecrireBase := self newButton
+		              label: 'Écrire une base…';
+		              help: 'Écrit les listes, les critères et les grilles de l''étude dans un fichier de base (JSON), pour d''autres études';
+		              action: [ self ecrireBase ];
+		              yourself.
 	base := self newLabel.
 	choisirBase := self newButton
 		               label: 'Choisir une base…';
@@ -329,4 +335,39 @@ EbiosRMPageOptions >> demanderBase: unTitre puis: unBloc [
 			   do: [ :e |
 				   EbiosRMMessage afficher: e messageText titre: unTitre.
 				   nil ]) ifNotNil: [ :lue | unBloc value: lue value: fichier ] ]
+]
+
+{ #category : 'actions' }
+EbiosRMPageOptions >> ecrireBase [
+	"A base has no marks: what a robot proposed is validated before."
+
+	| attente |
+	attente := self etude propositionsDeBase size.
+	attente > 0 ifTrue: [
+		^ EbiosRMMessage
+			  afficher: 'Un robot a proposé ' , attente printString , (attente = 1 ifTrue: [ ' élément' ] ifFalse: [ ' éléments' ])
+				  , ' de ces listes, pas encore validé(s). Validez-les ou retirez-les d''abord : menu Étude > « Propositions à valider… ».'
+			  titre: 'Écrire une base' ].
+	^ EbiosRMChoixFichier exporter: 'Base de connaissances' extension: 'json' titre: 'Écrire une base de connaissances' puis: [ :fichier | self ecrireBaseDans: fichier ]
+]
+
+{ #category : 'actions' }
+EbiosRMPageOptions >> ecrireBaseDans: unFichier [
+
+	| ecrite |
+	ecrite := EbiosRMBaseConnaissances deEtude: self etude nom: unFichier basenameWithoutExtension.
+	^ EbiosRMMessage
+		  afficher: ([
+			   ecrite ecrireDans: unFichier.
+			   'Base « ' , ecrite nom , ' » écrite. Elle contient les catégories, les actions élémentaires, l''aide à la cotation, les critères et les grilles de l''étude, sans son nom ni sa mention de protection.' , String cr
+			   , 'Relisez-la avant de la diffuser : vos textes peuvent parler de l''organisation, et ceux d''une base que vous avez ajoutée gardent leurs conditions d''utilisation.' ]
+				   on: EbiosRMEcritureImpossible
+				   do: [ :e | e messageText ])
+		  titre: 'Écrire une base'
+]
+
+{ #category : 'accessing' }
+EbiosRMPageOptions >> ecrireBaseBouton [
+
+	^ ecrireBase
 ]

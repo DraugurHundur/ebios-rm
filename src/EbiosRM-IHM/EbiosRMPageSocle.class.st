@@ -428,3 +428,11 @@ EbiosRMPageSocle >> toutReplier [
 	replies addAll: self etude referentiels.
 	self rafraichir
 ]
+
+{ #category : 'importing' }
+EbiosRMPageSocle >> modeleImportReponse [
+	"The only baseline needs no selection."
+
+	(self referentielSelectionne isNil and: [ self etude referentiels size = 1 ]) ifTrue: [ tableau selectItems: self etude referentiels ].
+	^ self modeleImport
+]

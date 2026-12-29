@@ -114,3 +114,31 @@ EbiosRMImportEcransTest >> testRienAImporter [
 	self assert: demande window isOpen.
 	self deny: base journal peutAnnuler
 ]
+
+{ #category : 'tests' }
+EbiosRMImportEcransTest >> testPlusieursTableaux [
+	"A file of linked tables (J66): the preview; with an error, nothing can be imported; else all of it, undone at once."
+
+	| etude demande phrase |
+	etude := EbiosRMEtude nouvelle.
+	(dossier / 'faux.json') writeStreamDo: [ :s | s nextPutAll: '{ "missions": [ { "libelle": "Produire" } ], "valeursMetier": [ { "libelle": "Atelier", "missions": [ "Vendre" ] } ] }' ].
+	fenetres add: (EbiosRMDemandeImport lireTableaux: dossier / 'faux.json' dans: etude).
+	demande := self presenterDe: EbiosRMDemandeImport.
+	self assert: (demande liste lignesRetenues collect: [ :each | demande import actionDe: each ]) asArray equals: #( 'En attente' 'En erreur' ).
+	self assert: (demande remarques text asString includesSubstring: 'aucun élément ne s''appelle « Vendre »').
+	self assert: (demande remarques text asString includesSubstring: 'Rien ne sera importé').
+	self deny: demande boutonImporter isEnabled.
+	demande fermer.
+	(dossier / 'bon.json') writeStreamDo: [ :s | s nextPutAll: '{ "missions": [ { "libelle": "Produire" } ], "valeursMetier": [ { "libelle": "Atelier", "missions": [ "produire" ] } ] }' ].
+	fenetres add: (EbiosRMDemandeImport lireTableaux: dossier / 'bon.json' dans: etude).
+	demande := self presenterDe: EbiosRMDemandeImport.
+	self assert: (demande liste colonnesVisibles collect: [ :each | each title ]) asArray equals: #( 'Ligne' 'Suite donnée' 'Tableau' 'Élément' 'Remarque' ).
+	demande apresImport: [ :texte | phrase := texte ].
+	demande boutonImporter click.
+	self assert: (phrase beginsWith: '2 éléments lus : 2 ajouté(s).').
+	self assert: etude valeursMetier first missions first equals: etude missions first.
+	etude journal annuler.
+	self assertEmpty: etude missions , etude valeursMetier.
+	(dossier / 'casse.json') writeStreamDo: [ :s | s nextPutAll: '{ "missions": [' ].
+	self assert: (EbiosRMDemandeImport lireTableaux: dossier / 'casse.json' dans: etude) equals: nil
+]

@@ -93,6 +93,9 @@ EbiosRMEvenementsRedoutesTest >> testRegleDuNiveau [
 	self assert: (regle analyser: '3') identicalTo: (self gravite: 3).
 	self assert: (regle analyser: 'g4') identicalTo: (self gravite: 4).
 	self assert: (regle analyser: 'grave') identicalTo: (self gravite: 3).
+	self assert: (regle analyser: (self gravite: 3) titre) identicalTo: (self gravite: 3).
+	self assert: (regle analyser: 'G1 Mineure') identicalTo: (self gravite: 1).
+	self should: [ regle analyser: 'G1 – Grave' ] raise: EbiosRMSaisieInvalide.
 	self assert: (regle analyser: 'crit') identicalTo: (self gravite: 4).
 	self assert: (regle analyser: '') isNil.
 	self assert: (regle texteDe: (self gravite: 2)) equals: 'G2'.

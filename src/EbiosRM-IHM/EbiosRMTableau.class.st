@@ -331,7 +331,7 @@ EbiosRMTableau >> choisirLigne: unElement [
 
 { #category : 'private' }
 EbiosRMTableau >> fermerCeQuiFlotte [
-	"Close the proposals and the message shown under the field. The cell is about to become text again: nothing else would close them at once (W3; see also EntryCompletion>>#closeChooser in EbiosRM-Correctifs)."
+	"Close the proposals and the message shown under the field. The cell is about to become text again: nothing else would close them at once (W3; see also EbiosRMCompletion>>#closeChooser)."
 
 	champCourant ifNotNil: [ :champ | champ entryCompletion ifNotNil: [ :completion | completion closeChooser ] ].
 	self effacerMessage
@@ -374,4 +374,13 @@ EbiosRMTableau >> valider [
 	blocEntree ifNil: [ ^ false ].
 	blocEntree value.
 	^ true
+]
+
+{ #category : 'editing' }
+EbiosRMTableau >> terminerSaisie [
+	"As when the field of the cell edited loses the keyboard, which then goes back to me."
+
+	(edition isNil or: [ champCourant isNil ]) ifTrue: [ ^ self ].
+	self quitter: champCourant text asString pour: edition key colonne: edition value.
+	self rendreLaMain
 ]

@@ -171,7 +171,7 @@ EbiosRMPageScenarios >> contenusExport [
 			   entetes: #( 'Scénario' 'Chemin d''attaque' 'N°' 'Événement' 'Nature' 'Partie prenante ou événement redouté' 'Valeur métier' )
 			   lignes: (etude cheminsAttaque flatCollect: [ :c |
 					    | scenario |
-					    scenario := (etude scenarioDe: c) reference.
+					    scenario := self class texteDeLien: (etude scenarioDe: c).
 					    c evenements isEmpty
 						    ifTrue: [ { { scenario. (c reference , ' ' , (c libelle ifNil: [ '' ])). ''. ''. ''. ''. '' } } ]
 						    ifFalse: [
@@ -421,12 +421,6 @@ EbiosRMPageScenarios >> coupleDe: unTexte [
 		   parmi: (retenus ifEmpty: [ EbiosRMSaisieInvalide signal: 'Aucun couple SR/OV n''est retenu : ils se retiennent dans l''activité 2c.' ])) first
 ]
 
-{ #category : 'importing' }
-EbiosRMPageScenarios >> raisonSansImport [
-
-	^ 'Les scénarios stratégiques se saisissent dans l''application : ils relient des éléments de l''étude.'
-]
-
 { #category : 'accessing' }
 EbiosRMPageScenarios >> onglets [
 
@@ -474,7 +468,7 @@ EbiosRMPageScenarios >> pageScenarios [
 						    add: gravite;
 						    add: vraisemblance;
 						    yourself)
-				   height: 64;
+				   height: 88;
 				   add: controle height: 80;
 				   yourself);
 		  yourself
@@ -653,7 +647,7 @@ EbiosRMPageScenarios >> rafraichirDetail [
 		vraisemblance enabled: false.
 		^ self ].
 	echelleV := self etude echelleDe: 'vraisemblance'.
-	titreDetail label: 'Scénario ' , scenario reference , ' : gravité (des événements redoutés de ses chemins) et vraisemblance (proposée d''après la pertinence du couple, sans atelier 4)'.
+	titreDetail label: 'Scénario ' , scenario reference , ' : gravité (de ses événements redoutés) et vraisemblance (selon le couple, sans atelier 4)'.
 	gravite enabled: true.
 	vraisemblance enabled: true.
 	gravite element: scenario.
@@ -681,3 +675,98 @@ EbiosRMPageScenarios >> vraisemblance [
 	^ vraisemblance
 ]
 
+{ #category : 'importing' }
+EbiosRMPageScenarios >> modeleImport [
+	"The scenarios, then their paths: a path needs its scenario."
+
+	^ self importsParmi: { self modeleImportScenarios. self modeleImportChemins }
+]
+
+{ #category : 'importing' }
+EbiosRMPageScenarios >> forcage: unNom de: unScenario [
+	"The forced level and its justification, or nil when it is computed."
+
+	| evaluation |
+	evaluation := unScenario evaluation: unNom.
+	^ evaluation estForcee ifTrue: [ evaluation forcee -> (evaluation justification ifNil: [ '' ]) ] ifFalse: [ nil ]
+]
+
+{ #category : 'importing' }
+EbiosRMPageScenarios >> regleEvaluationForcee: unCode [
+	"« G4 Critique (forcée : pic d'épidémie) », as the export writes it; a level without this mark is computed: nil."
+
+	| regle |
+	regle := self regleNiveau: [ (self etude echelleDe: unCode) ifNil: [ #(  ) ] ifNotNil: [ :e | e niveaux ] ].
+	^ EbiosRMRegleSaisie new
+		  setAnalyse: [ :texte |
+			  | debut reste |
+			  debut := texte findString: '(forcée'.
+			  debut = 0
+				  ifTrue: [
+					  regle analyser: texte.
+					  nil ]
+				  ifFalse: [
+					  reste := (texte allButFirst: debut + '(forcée' size - 1) trimBoth.
+					  (reste endsWith: ')') ifTrue: [ reste := reste allButLast ].
+					  (reste beginsWith: ':') ifTrue: [ reste := reste allButFirst ].
+					  (regle analyser: (texte first: debut - 1)) -> reste trimBoth ] ]
+		  affichage: [ :forcage | forcage key texte , ' (forcée)' ]
+		  modele: ''
+		  vide: nil
+]
+
+{ #category : 'importing' }
+EbiosRMPageScenarios >> modeleImportScenarios [
+
+	| etude modele |
+	etude := self etude.
+	modele := EbiosRMModeleImport titre: 'Importer des scénarios stratégiques' racine: etude.
+	modele colonne: (EbiosRMColonneImport nom: 'Scénario' regle: EbiosRMRegleSaisie nomSansReference obligatoire lire: [ :s | EbiosRMRegleSaisie nomDe: s ] ecrire: [ :s :v | s libelle: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Objectif visé' regle: (EbiosRMRegleSaisie designation: [ etude couples ] modele: 'OV1') lire: [ :s | s couple ] ecrire: [ :s :v | s couple: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Description' regle: EbiosRMRegleSaisie texte lire: [ :s | s description ] ecrire: [ :s :v | s description: v ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Gravité'
+			 regle: (self regleEvaluationForcee: 'gravite')
+			 lire: [ :s | self forcage: #gravite de: s ]
+			 ecrire: [ :s :v | v ifNotNil: [ s forcer: #gravite a: v key justification: v value ] ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Vraisemblance'
+			 regle: (self regleEvaluationForcee: 'vraisemblance')
+			 lire: [ :s | self forcage: #vraisemblance de: s ]
+			 ecrire: [ :s :v | v ifNotNil: [ s forcer: #vraisemblance a: v key justification: v value ] ]).
+	modele cle: 'Scénario'; completerCle: #( 'Objectif visé' ).
+	modele ignorer: #( 'Source de risque' 'Chemins d''attaque stratégiques' 'Événements redoutés' ).
+	modele noter: 'Les chemins s''importent par l''autre tableau, « Chemins d''attaque et événements ». Une gravité ou une vraisemblance n''est importée que suivie de « (forcée) ».'.
+	modele existants: [ etude scenariosStrategiques ] creer: [ EbiosRMScenarioStrategique new ] ajouter: [ :s | etude ajouter: s dans: #scenariosStrategiques ].
+	^ modele
+]
+
+{ #category : 'importing' }
+EbiosRMPageScenarios >> modeleImportChemins [
+	"A row is an event of a path (EbiosRMLigneChemin); a path is created with its first row."
+
+	| etude modele |
+	etude := self etude.
+	modele := EbiosRMModeleImport titre: 'Importer des chemins d''attaque' racine: etude.
+	modele colonne: ((EbiosRMColonneImport
+			  nom: 'Chemin d''attaque'
+			  regle: EbiosRMRegleSaisie nomSansReference obligatoire
+			  lire: [ :l | l nomChemin ]
+			  ecrire: [ :l :v | l nomChemin: v ])).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Scénario'
+			 regle: ((EbiosRMRegleSaisie designation: [ etude scenariosStrategiques ] modele: 'SS1') obligatoire; yourself)
+			 lire: [ :l | l scenario ]
+			 ecrire: [ :l :v | l scenario: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'N°' regle: (EbiosRMRegleSaisie entierDe: 1 a: 1000) lire: [ :l | l numero ] ecrire: [ :l :v | l numero: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Événement' regle: EbiosRMRegleSaisie texte lire: [ :l | l libelle ] ecrire: [ :l :v | l libelle: v ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Partie prenante ou événement redouté'
+			 regle: (EbiosRMRegleSaisie designation: [ etude partiesPrenantes asArray , etude evenementsRedoutes asArray ] modele: 'ER1')
+			 lire: [ :l | l lien ]
+			 ecrire: [ :l :v | l lien: v ]).
+	modele cle: 'Chemin d''attaque'; completerCle: #( 'Scénario' 'N°' ).
+	modele ignorer: #( 'Nature' 'Valeur métier' ).
+	modele existants: [ EbiosRMLigneChemin toutesDe: etude ] creer: [ EbiosRMLigneChemin new ] ajouter: [ :l | l ajouter ].
+	^ modele
+]

@@ -46,7 +46,7 @@ EbiosRMBoutonsEtListesTest >> testBoutonsALaLargeurDuLibelle [
 
 { #category : 'tests' }
 EbiosRMBoutonsEtListesTest >> testListeEnBasDeLEcran [
-	"Pharo reduced the list before opening it, when it had no scroll pane yet: error. The list must open, inside the usable area as far as possible, without covering the field."
+	"Until its build 803, Pharo raised an error here (bugs-amont/014). The list must open, inside the usable area as far as possible, without covering the field."
 
 	| selecteur fenetre champ choix zone |
 	selecteur := self selecteurDe: 60.

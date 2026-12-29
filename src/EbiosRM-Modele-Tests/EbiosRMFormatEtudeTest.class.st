@@ -42,7 +42,7 @@ EbiosRMFormatEtudeTest >> testSignatureDuFormat [
 			 ('EtapePlanning' -> #( #intitule #date #atelier #commentaire )).
 			 ('Etude' -> #( #nom #mention #versionMajeure #versionMineure #misesAJour #releve #echelles #objectifs #cycleStrategique #cycleOperationnel
 			    #contraintes #participants #planning #missions #valeursMetier #biensSupports #evenementsRedoutes #referentiels
-			    #categoriesSources #categoriesObjectifs #sourcesRisque #couples #categoriesPartiesPrenantes #partiesPrenantes #criteresDangerosite #seuilsDangerosite #scenariosStrategiques #mesuresEcosysteme #phasesAttaque #categoriesActions #actionsElementaires #scenariosOperationnels #methodeVraisemblance #grillesCotation #elementsCotation #algorithmeVraisemblance #croisements #risques #casesStrategie #mesures #cadreSuivi #decoupageRisques )).
+			    #categoriesSources #categoriesObjectifs #sourcesRisque #couples #categoriesPartiesPrenantes #partiesPrenantes #criteresDangerosite #seuilsDangerosite #scenariosStrategiques #mesuresEcosysteme #phasesAttaque #categoriesActions #actionsElementaires #scenariosOperationnels #methodeVraisemblance #grillesCotation #elementsCotation #algorithmeVraisemblance #croisements #risques #casesStrategie #mesures #cadreSuivi #decoupageRisques #propositions )).
 			 ('EvenementRedoute' -> #( #reference #libelle #valeurMetier #impacts #gravite #justification )).
 			 ('EvenementStrategique' -> #( #reference #libelle #partiePrenante #evenementRedoute )).
 			 ('Exigence' -> #( #referentiel #libelle #respectee #justification )).
@@ -57,6 +57,7 @@ EbiosRMFormatEtudeTest >> testSignatureDuFormat [
 			 ('PartiePrenante' -> #( #reference #libelle #categorie #description #dependance #penetration #maturite #confiance #justification #dangerositeForcee #critique #dependanceCible
 			    #penetrationCible #maturiteCible #confianceCible )).
 			 ('PhaseAttaque' -> #( #libelle #description )).
+			 ('Proposition' -> #( #element #activite )).
 			 ('Referentiel' -> #( #reference #libelle #type #exigences #etatForce #justification )).
 			 ('Risque' -> #( #reference #libelle #description #scenario #chemin #evenement #graviteDirecte #vraisemblanceDirecte #strategieForcee #strategieJustification #graviteReevaluee #vraisemblanceReevaluee #justificationResiduelle #libelleResiduel #descriptionResiduelle #vulnerabilitesResiduelles #facteursAggravants
 			    #suiviResiduel )).

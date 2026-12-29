@@ -6,6 +6,8 @@ I describe where an import goes: the columns that it reads (EbiosRMColonneImport
 	modele cle: 'Action élémentaire'.
 	modele existants: [ base actions ] creer: [ EbiosRMActionElementaire new ] ajouter: [ :a | base ajouter: a dans: #actions ].
 
+#completerCle: adds columns to the key, for tables where a name alone is not enough: the same measure on two stakeholders. #sansCreation: is for the tables that complete elements entered elsewhere, #refuserNouvelleSi: for the new rows that must not be created (J67).
+
 #racine is the element whose journal records the import as one action.
 "
 Class {
@@ -19,7 +21,11 @@ Class {
 		'ignorees',
 		'existants',
 		'creation',
-		'ajout'
+		'ajout',
+		'complementsCle',
+		'notes',
+		'phraseSansCreation',
+		'refus'
 	],
 	#category : 'EbiosRM-Socle',
 	#package : 'EbiosRM-Socle'
@@ -113,7 +119,9 @@ EbiosRMModeleImport >> initialize [
 
 	super initialize.
 	colonnes := OrderedCollection new.
-	ignorees := #(  )
+	ignorees := #(  ).
+	complementsCle := #(  ).
+	notes := #(  )
 ]
 
 { #category : 'accessing' }
@@ -134,4 +142,67 @@ EbiosRMModeleImport >> titre [
 	"Answer the name of the import for the user: « Importer des actions élémentaires »."
 
 	^ titre
+]
+
+{ #category : 'accessing' }
+EbiosRMModeleImport >> choisirPour: desNomsDeColonnes [
+	"Answer the model that reads a file with these columns: myself. See EbiosRMModelesImport."
+
+	^ self
+]
+
+{ #category : 'accessing' }
+EbiosRMModeleImport >> colonnesCle [
+	"The columns that identify an element, the main one first."
+
+	^ { self cle } , (complementsCle collect: [ :nom | colonnes detect: [ :each | each nom = nom ] ])
+]
+
+{ #category : 'accessing' }
+EbiosRMModeleImport >> completerCle: desNomsDeColonnes [
+	"These columns, when the file has them, identify an element together with the main one."
+
+	complementsCle := desNomsDeColonnes
+]
+
+{ #category : 'accessing' }
+EbiosRMModeleImport >> noter: unTexte [
+	"Something that the preview tells each time."
+
+	notes := notes copyWith: unTexte
+]
+
+{ #category : 'accessing' }
+EbiosRMModeleImport >> notes [
+
+	^ notes
+]
+
+{ #category : 'accessing' }
+EbiosRMModeleImport >> politiqueInitiale [
+	"A table that only completes elements of the study is imported to change them."
+
+	^ phraseSansCreation ifNil: [ #conserver ] ifNotNil: [ #mettreAJour ]
+]
+
+{ #category : 'importing' }
+EbiosRMModeleImport >> refusDe: desValeurs [
+	"Answer why a new row with desValeurs (name of the column -> value read) cannot be created, or nil."
+
+	phraseSansCreation ifNotNil: [ ^ phraseSansCreation ].
+	^ refus ifNotNil: [ refus value: desValeurs ]
+]
+
+{ #category : 'accessing' }
+EbiosRMModeleImport >> refuserNouvelleSi: unBloc [
+	"unBloc receives the values read in a new row, by name of column, and answers the reason to refuse it, or nil."
+
+	refus := unBloc
+]
+
+{ #category : 'accessing' }
+EbiosRMModeleImport >> sansCreation: unePhrase [
+	"I only change elements of the study: a row that matches none is an error, explained by unePhrase."
+
+	phraseSansCreation := unePhrase
 ]

@@ -410,3 +410,44 @@ EbiosRMPageCadre >> rangee: unLibelle avec: unPresenter [
 		  add: unPresenter;
 		  yourself
 ]
+
+{ #category : 'importing' }
+EbiosRMPageCadre >> modeleImport [
+
+	^ self importsParmi: { self modeleImportParticipants. self modeleImportPlanning }
+]
+
+{ #category : 'importing' }
+EbiosRMPageCadre >> modeleImportParticipants [
+
+	| etude modele |
+	etude := self etude.
+	modele := EbiosRMModeleImport titre: 'Importer des participants' racine: etude.
+	modele colonne: (EbiosRMColonneImport nom: 'Participant' regle: EbiosRMRegleSaisie texte obligatoire lire: [ :p | p nom ] ecrire: [ :p :v | p nom: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Fonction' regle: EbiosRMRegleSaisie texte lire: [ :p | p fonction ] ecrire: [ :p :v | p fonction: v ]).
+	1 to: 5 do: [ :n |
+		modele colonne: (EbiosRMColonneImport
+				 nom: 'Atelier ' , n printString
+				 regle: (EbiosRMRegleSaisie parmi: EbiosRMParticipant roles keys asArray)
+				 lire: [ :p | p role: n ]
+				 ecrire: [ :p :v | p role: n est: v ]) ].
+	modele cle: 'Participant'.
+	modele existants: [ etude participants ] creer: [ EbiosRMParticipant new ] ajouter: [ :p | etude ajouter: p dans: #participants ].
+	^ modele
+]
+
+{ #category : 'importing' }
+EbiosRMPageCadre >> modeleImportPlanning [
+	"Two steps of two workshops may have the same name; a step whose date changed is the same one."
+
+	| etude modele |
+	etude := self etude.
+	modele := EbiosRMModeleImport titre: 'Importer le planning' racine: etude.
+	modele colonne: (EbiosRMColonneImport nom: 'Étape' regle: EbiosRMRegleSaisie texte obligatoire lire: [ :e | e intitule ] ecrire: [ :e :v | e intitule: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Date' regle: EbiosRMRegleSaisie date lire: [ :e | e date ] ecrire: [ :e :v | e date: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Atelier' regle: (EbiosRMRegleSaisie entierDe: 1 a: 5) lire: [ :e | e atelier ] ecrire: [ :e :v | e atelier: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Commentaire' regle: EbiosRMRegleSaisie texte lire: [ :e | e commentaire ] ecrire: [ :e :v | e commentaire: v ]).
+	modele cle: 'Étape'; completerCle: #( 'Atelier' ).
+	modele existants: [ etude planning ] creer: [ EbiosRMEtapePlanning new ] ajouter: [ :e | etude ajouter: e dans: #planning ].
+	^ modele
+]

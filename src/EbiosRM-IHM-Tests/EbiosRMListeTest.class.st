@@ -346,7 +346,7 @@ EbiosRMListeTest >> testPropositionsLisibles [
 	completion := champ entryCompletion.
 	[
 	completion openChooserWith: '' from: champ.
-	self assert: (completion ebiosRMLargeurSous: champ) > (champ theme listFont widthOfString: longue) ] ensure: [ completion closeChooser ]
+	self assert: (completion largeurSous: champ) > (champ theme listFont widthOfString: longue) ] ensure: [ completion closeChooser ]
 ]
 
 { #category : 'tests' }

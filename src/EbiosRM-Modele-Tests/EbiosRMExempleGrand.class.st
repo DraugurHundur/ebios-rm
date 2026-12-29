@@ -128,7 +128,7 @@ EbiosRMExempleGrand class >> scenariosOperationnelsDans: etude [
 				           action := so
 					                     ajouter: (EbiosRMActionScenario
 							                      libelle: 'Action fictive ' , i printString
-							                      action: (etude actionsElementaires at: i * 4)
+							                      action: (etude actionsElementaires atWrap: i * 4)
 							                      bienSupport: (etude biensSupports atWrap: i * 11))
 					                     dans: #actions.
 				           action
