@@ -33,6 +33,29 @@ EbiosRMCoherenceEtude >> cadre [
 ]
 
 { #category : 'checks' }
+EbiosRMCoherenceEtude >> evenementsRedoutes [
+	"Activity 1c: the feared events left out without a reason, or still used (J74)."
+
+	| lignes |
+	lignes := OrderedCollection new.
+	(etude evenementsParValeurMetier reject: [ :e | e retenu ]) do: [ :e |
+		e motifNonRetenu isEmpty ifTrue: [ lignes add: e reference , ' : non retenu, sans motif.' ].
+		(etude liesA: e) ifNotEmpty: [ :lies |
+			lignes add: e reference , ' : non retenu, mais encore lié à ' , (', ' join: (lies collect: [ :x | self designation: x ]))
+				, '. Ces liens ne comptent plus.' ] ].
+	^ lignes asArray
+]
+
+{ #category : 'private' }
+EbiosRMCoherenceEtude >> designation: unObjet [
+	"« SR1 / OV2 (2c) », « CA1 (3b) », « R4 (5a) »."
+
+	(unObjet isKindOf: EbiosRMCouple) ifTrue: [ ^ unObjet designationCourte , ' (2c)' ].
+	(unObjet isKindOf: EbiosRMCheminAttaque) ifTrue: [ ^ unObjet reference , ' (3b)' ].
+	^ unObjet reference , ' (5a)'
+]
+
+{ #category : 'checks' }
 EbiosRMCoherenceEtude >> scenarios [
 	"Activity 3b: what does not go from a risk origin to a feared event."
 
@@ -55,6 +78,9 @@ EbiosRMCoherenceEtude >> chemin: unChemin dans: desLignes [
 	sansLien := unChemin evenements select: [ :e | e partiePrenante isNil and: [ e evenementRedoute isNil ] ].
 	sansLien ifNotEmpty: [
 		desLignes add: unChemin reference , ' : sans partie prenante ni événement redouté : ' , (', ' join: (sansLien collect: [ :e | '« ' , (e libelle ifNil: [ '' ]) , ' »' ])) , '.' ].
+	unChemin evenementsRedoutes do: [ :e |
+		e retenu ifFalse: [ desLignes add: unChemin reference , ' : ' , e reference , ' n''est pas retenu en 1c ; il ne compte pas dans la gravité.' ] ].
+	(unChemin evenementsRetenus isEmpty and: [ unChemin evenementsRedoutes notEmpty ]) ifTrue: [ ^ self ].
 	unChemin evenementsRedoutes ifEmpty: [
 		^ desLignes add: unChemin reference , ' : n''atteint aucun événement redouté ; il ne compte pas dans la gravité de son scénario.' ].
 	unChemin evenements last evenementRedoute ifNil: [
@@ -193,6 +219,45 @@ EbiosRMCoherenceEtude >> strategies [
 EbiosRMCoherenceEtude >> references: desObjets [
 
 	^ ', ' join: (desObjets collect: [ :x | x reference ifNil: [ '?' ] ])
+]
+
+{ #category : 'checking' }
+EbiosRMCoherenceEtude >> etapesDuPlan [
+	"J77: what the steps of the treatment plan say that the plan or the residual risk does not. One line each."
+
+	| lignes etapes citer derniere |
+	lignes := OrderedCollection new.
+	etapes := etude etapesDuPlan.
+	etapes ifEmpty: [ ^ #(  ) ].
+	citer := [ :debut :desObjets :fin | desObjets ifNotEmpty: [ lignes add: debut , (self references: desObjets) , fin ] ].
+	etapes doWithIndex: [ :e :i | (i > 1 and: [ (etapes at: i - 1) mois = e mois ]) ifTrue: [ lignes add: 'Deux étapes à ' , e nom , '.' ] ].
+	etapes do: [ :e |
+		| baissent montent |
+		baissent := etude risques select: [ :r | (self est: (e graviteDe: r) sous: (e graviteAvant: r)) or: [ self est: (e vraisemblanceDe: r) sous: (e vraisemblanceAvant: r) ] ].
+		montent := etude risques select: [ :r | (self est: (e graviteAvant: r) sous: (e graviteDe: r)) or: [ self est: (e vraisemblanceAvant: r) sous: (e vraisemblanceDe: r) ] ].
+		citer value: e nom , ', baisse sans mesure échue : ' value: (baissent select: [ :r | (e mesuresEchuesPour: r) isEmpty ]) value: '.'.
+		citer value: e nom , ', plus haut qu''à l''étape précédente : ' value: montent value: '.' ].
+	derniere := etapes last.
+	citer
+		value: derniere nom , ', déjà plus bas que le risque résiduel : '
+		value: (etude risques select: [ :r | (self est: (derniere graviteDe: r) sous: r graviteResiduelle) or: [ self est: (derniere vraisemblanceDe: r) sous: r vraisemblanceResiduelle ] ])
+		value: '.'.
+	citer
+		value: derniere nom , ', toutes les mesures échues, mais pas encore au niveau résiduel : '
+		value: (etude risques select: [ :r |
+				 r mesures notEmpty and: [
+					 (derniere mesuresEchuesPour: r) size = r mesures size and: [
+						 (self est: r graviteResiduelle sous: (derniere graviteDe: r)) or: [ self est: r vraisemblanceResiduelle sous: (derniere vraisemblanceDe: r) ] ] ] ])
+		value: '.'.
+	citer value: 'Mesures sans échéance, absentes des étapes : ' value: (etude mesuresHorsEtapes select: [ :m | m echeance isNil ]) value: '.'.
+	citer value: 'Mesures datées, absentes des étapes tant que le début du plan n''est pas donné : ' value: (etude mesuresHorsEtapes reject: [ :m | m echeance isNil ]) value: '.'.
+	^ lignes asArray
+]
+
+{ #category : 'private' }
+EbiosRMCoherenceEtude >> est: unNiveau sous: unAutre [
+
+	^ unNiveau notNil and: [ unAutre notNil and: [ unNiveau valeur < unAutre valeur ] ]
 ]
 
 { #category : 'initialization' }

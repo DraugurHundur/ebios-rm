@@ -300,3 +300,23 @@ EbiosRMFenetreRobotTest >> testRaccourciPendantLaSaisie [
 		assert: (fenetrePrincipale adapter widget kmDispatcher directKeymaps allEntries keymaps count: [ :each | each shortcut printString asLowercase endsWith: '+ w' ])
 		equals: 1 ] ensure: [ principale withWindowDo: [ :w | w close ] ]
 ]
+
+{ #category : 'tests' }
+EbiosRMFenetreRobotTest >> testAnnulerDepuisUnTexteDeControle [
+	"Ctrl+Z in the text of a check goes to the study (J74): the editor of Pharo kept it."
+
+	| principale zone raccourcis er |
+	principale := EbiosRMFenetrePrincipale new.
+	principale open.
+	[
+	principale adopter: (EbiosRMSession etude: etude format: EbiosRMFormatEtude new fichier: nil).
+	principale aller: '1c'.
+	er := etude evenementsRedoutes first.
+	principale page basculerRetenu: er.
+	self deny: er retenu.
+	zone := principale page controle adapter widget textArea.
+	raccourcis := zone kmDispatcher directKeymaps allEntries keymaps select: [ :each | each shortcut = $z ctrl ].
+	self assert: raccourcis size equals: 1.
+	raccourcis anyOne action value.
+	self assert: er retenu ] ensure: [ principale withWindowDo: [ :w | w close ] ]
+]

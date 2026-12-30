@@ -73,16 +73,16 @@ arret 5b
 etape "5c : risques résiduels (p. 80) et fiche de R3 (p. 78)"
 page 489; photo 5c-avant
 # R1 glissé sur la matrice, de V3 à V2 ; R2 à R4 dans le tableau (Entrée ouvre la gravité, Tab passe à la vraisemblance).
-xdotool mousemove 738 310; sleep 0.3; xdotool mousedown 1; sleep 0.3
-for x in 725 705 685 665 650; do xdotool mousemove $x 325; sleep 0.15; done
+xdotool mousemove 735 340; sleep 0.3; xdotool mousedown 1; sleep 0.3
+for x in 725 705 685 665 650; do xdotool mousemove $x 345; sleep 0.15; done
 xdotool mouseup 1; sleep 1.5; photo 5c-glisse
-clic 425 635
+clic 425 650
 residuel() { touches Return Tab ctrl+a; taper "$1"; touches Return; sleep 0.5; pas; touches Down; }
 residuel 1; residuel 3; residuel 1
 photo 5c-reevaluation
 clic 530 159; sleep 1; photo 5c-fiches
 # La fiche de R3 : le premier contenu s'ouvre à la souris, Tab passe aux suivants en sautant ceux de l'étude.
-clic 430 353; clic 1000 230; touches ctrl+a
+clic 430 353; clic 1000 288; touches ctrl+a
 ligne "Un concurrent vole encore des informations de R&D par le prestataire informatique" \
   "La direction maintient ce risque à un niveau élevé malgré les mesures prévues : le prestataire informatique est relativement opposé à leur mise en place." \
   "Droits d'accès élevés du prestataire ; sécurité insuffisante de son système d'information" \

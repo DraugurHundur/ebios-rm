@@ -21,30 +21,32 @@ EbiosRMFicheRisque class >> de: unRisque [
 
 { #category : 'accessing' }
 EbiosRMFicheRisque class >> rubriques [
-	"The rows of the sheet on the screen, in the order of the guide."
+	"The rows of the sheet on the screen: those to type, then those that come from the rest of the study, with the page where they change. Mixed, in the order of the guide, nothing told them apart (W6); the exported sheet keeps that order."
 
 	| lire |
 	lire := [ :titre :bloc | EbiosRMRubriqueFiche titre: titre lire: [ :r | bloc value: (self de: r) ] ].
 	^ {
+		  (EbiosRMRubriqueFiche partie: 'À remplir ici').
 		  ((EbiosRMRubriqueFiche titre: 'Libellé du risque résiduel' lire: [ :r | r libelleResiduel ])
 			   ecrire: [ :r :t | r libelleResiduel: t ] action: 'Renommer le risque résiduel' aide: 'Vide : le libellé du risque';
 			   yourself).
 		  ((EbiosRMRubriqueFiche titre: 'Description sommaire' lire: [ :r | r descriptionResiduelle ])
-			   ecrire: [ :r :t | r descriptionResiduelle: t ] action: 'Décrire le risque résiduel' aide: 'Description sommaire, dont les impacts à craindre';
+			   ecrire: [ :r :t | r descriptionResiduelle: t ] action: 'Décrire le risque résiduel' aide: 'Dont les impacts à craindre';
 			   yourself).
 		  ((EbiosRMRubriqueFiche titre: 'Vulnérabilités résiduelles' lire: [ :r | r vulnerabilitesResiduelles ])
-			   ecrire: [ :r :t | r vulnerabilitesResiduelles: t ] action: 'Changer les vulnérabilités résiduelles' aide: 'Encore exploitables par la source de risque ; séparées par « ; »';
+			   ecrire: [ :r :t | r vulnerabilitesResiduelles: t ] action: 'Changer les vulnérabilités résiduelles' aide: 'Séparées par « ; »';
 			   yourself).
 		  ((EbiosRMRubriqueFiche titre: 'Autres causes ou facteurs aggravants' lire: [ :r | r facteursAggravants ])
-			   ecrire: [ :r :t | r facteursAggravants: t ] action: 'Changer les facteurs aggravants' aide: 'Négligence, erreur, concours de circonstances… séparés par « ; »';
+			   ecrire: [ :r :t | r facteursAggravants: t ] action: 'Changer les facteurs aggravants' aide: 'Négligence ; erreur ; circonstances…';
 			   yourself).
-		  (lire value: 'Événements redoutés concernés' value: [ :fiche | String cr join: fiche evenements ]).
-		  (lire value: 'Mesures de traitement' value: [ :fiche | String cr join: fiche mesures ]).
-		  (lire value: 'Risque initial' value: [ :fiche | ' ; ' join: (fiche estimation first allButFirst reject: [ :t | t isEmpty ]) ]).
-		  (lire value: 'Risque résiduel' value: [ :fiche | ' ; ' join: (fiche estimation second allButFirst reject: [ :t | t isEmpty ]) ]).
 		  ((EbiosRMRubriqueFiche titre: 'Gestion du risque résiduel' lire: [ :r | r suiviResiduel ])
-			   ecrire: [ :r :t | r suiviResiduel: t ] action: 'Changer la gestion du risque résiduel' aide: 'Mesures de suivi et de contrôle ; séparées par « ; »';
-			   yourself) }
+			   ecrire: [ :r :t | r suiviResiduel: t ] action: 'Changer la gestion du risque résiduel' aide: 'Suivi et contrôle, séparés par « ; »';
+			   yourself).
+		  (EbiosRMRubriqueFiche partie: 'Repris de l''étude').
+		  (lire value: 'Événements redoutés concernés (3b)' value: [ :fiche | String cr join: fiche evenements ]).
+		  (lire value: 'Mesures de traitement (5b)' value: [ :fiche | String cr join: fiche mesures ]).
+		  (lire value: 'Risque initial (5a)' value: [ :fiche | ' ; ' join: (fiche estimation first allButFirst reject: [ :t | t isEmpty ]) ]).
+		  (lire value: 'Risque résiduel (onglet Réévaluation)' value: [ :fiche | ' ; ' join: (fiche estimation second allButFirst reject: [ :t | t isEmpty ]) ]) }
 ]
 
 { #category : 'exporting' }

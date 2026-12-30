@@ -1,7 +1,7 @@
 "
 I am a table to export: the headers of its visible columns and its rows, as the screen shows them (filtered and sorted). A partial table carries a note that says so, such as « recherche « fuite » – 3 sur 12 lignes »: it goes under the title in the HTML document and in the header of the CSV file, so that an extract is not taken for the whole.
 
-With #grouperParPremiereColonne, the HTML document writes the first column as a heading above its rows, as the categories of measures in the treatment plan of the guide (v1.5, p. 77); the CSV file keeps the column. With #enPaysage, a wide table is printed on landscape pages (J50). #remarque: adds a sentence under the title of the HTML document.
+With #grouperParPremiereColonne, the HTML document writes the first column as a heading above its rows, as the categories of measures in the treatment plan of the guide (v1.5, p. 77); the CSV file keeps the column. With #enPaysage, a wide table is printed on landscape pages (J50); so is a table of five columns or more in the annexes, whose texts are long (W6). #remarque: adds a sentence of another kind, such as a source or the columns left out, at the same places.
 
 Each cell is a value (string, number, boolean or nil) or the source of a formatted text, given as #texte -> source.
 "
@@ -100,6 +100,13 @@ EbiosRMContenuTableau >> ecrireDans: unExportHtml [
 	groupes = true
 		ifTrue: [ unExportHtml ajouterTableauGroupe: entetes lignes: self lignesMarquees ]
 		ifFalse: [ unExportHtml ajouterTableau: entetes lignes: self lignesMarquees ]
+]
+
+{ #category : 'accessing' }
+EbiosRMContenuTableau >> enAnnexe [
+
+	super enAnnexe.
+	entetes size >= 5 ifTrue: [ self enPaysage ]
 ]
 
 { #category : 'accessing' }

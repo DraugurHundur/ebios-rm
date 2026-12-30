@@ -2,7 +2,9 @@
 I am a requirement of a security baseline (EbiosRMReferentiel), which owns me: « Règle 8 : identifier nommément chaque personne accédant au système ».
 
 - #respectee: whether it is met (EXI_M1_18), false until the user ticks it;
-- #justification: comments, or the justification of the gap when it is not met (EXI_M1_21): « Existence d'un compte admin non nominatif pour l'administration de l'ERP ». In the table of the guide (p. 28-29), the requirements not met are the « écarts ».
+- #justification: comments, or the justification of the gap when it is not met (EXI_M1_21): « Existence d'un compte admin non nominatif pour l'administration de l'ERP ». In the table of the guide (p. 28-29), the requirements not met are the « écarts »;
+- #sansObjet: whether I do not apply to the object of the study (J78, asked by the user); I am then no gap and count in no state, and #justification says why;
+- #detail: my full text, or where to read it, when the source gives it (EbiosRMReferentielFourni, J75).
 "
 Class {
 	#name : 'EbiosRMExigence',
@@ -11,7 +13,9 @@ Class {
 		'#referentiel => EbiosRMAttribut',
 		'#libelle => EbiosRMAttribut',
 		'#respectee => EbiosRMAttribut',
-		'#justification => EbiosRMAttribut'
+		'#justification => EbiosRMAttribut',
+		'#detail => EbiosRMAttribut',
+		'#sansObjet => EbiosRMAttribut'
 	],
 	#category : 'EbiosRM-Modele',
 	#package : 'EbiosRM-Modele'
@@ -51,6 +55,18 @@ EbiosRMExigence >> designation [
 		  flux nextPutAll: self class leType.
 		  flux nextPutAll: ' « '; nextPutAll: self libelle; nextPutAll: ' »'.
 		  referentiel ifNotNil: [ flux nextPutAll: ' du référentiel '; nextPutAll: (referentiel reference ifNil: [ referentiel libelle ]) ] ]
+]
+
+{ #category : 'accessing' }
+EbiosRMExigence >> detail [
+
+	^ detail ifNil: [ '' ]
+]
+
+{ #category : 'accessing' }
+EbiosRMExigence >> detail: aString [
+
+	detail := aString
 ]
 
 { #category : 'accessing' }
@@ -103,6 +119,25 @@ EbiosRMExigence >> basculer [
 			   ifTrue: [ 'Décocher l''exigence' ]
 			   ifFalse: [ 'Cocher l''exigence' ])
 		  pendant: [ respectee := self respectee not ]
+]
+
+{ #category : 'testing' }
+EbiosRMExigence >> estEcart [
+	"Whether I apply and am not met."
+
+	^ self sansObjet not and: [ self respectee not ]
+]
+
+{ #category : 'accessing' }
+EbiosRMExigence >> sansObjet [
+
+	^ sansObjet ifNil: [ false ]
+]
+
+{ #category : 'accessing' }
+EbiosRMExigence >> sansObjet: aBoolean [
+
+	sansObjet := aBoolean ifTrue: [ true ] ifFalse: [ nil ]
 ]
 
 { #category : 'private' }

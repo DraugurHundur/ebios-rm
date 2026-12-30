@@ -126,8 +126,8 @@ EbiosRMPageSuivi >> lignesIndicateurs [
 	compter := [ :statut | (mesures select: [ :m | m statut = statut ]) size ].
 	retard := mesures select: [ :m | m estEnRetard ].
 	charge := [ :desMesures | EbiosRMRegleSaisie chargeEnJours texteDe: ((desMesures collect: [ :m | m charge ifNil: [ 0 ] ]) inject: 0 into: [ :somme :c | somme + c ]) ].
-	exigences := etude referentiels flatCollect: [ :r | r exigences ].
-	ecarts := exigences reject: [ :e | e respectee ].
+	exigences := etude referentiels flatCollect: [ :r | r applicables ].
+	ecarts := exigences select: [ :e | e estEcart ].
 	niveaux := EbiosRMStrategie toutes collect: [ :s |
 		           | desRisques |
 		           desRisques := etude risques select: [ :r | r strategieResiduelle = s ].
@@ -140,7 +140,7 @@ EbiosRMPageSuivi >> lignesIndicateurs [
 		  { 'Mesures terminées'. (part value: (compter value: 'Terminé') value: mesures size). '' }.
 		  { 'Mesures en retard'. retard size printString. (', ' join: (retard collect: [ :m | m reference ])) }.
 		  { 'Charge estimée du plan'. (charge value: mesures). 'dont mesures terminées : ' , (charge value: (mesures select: [ :m | m statut = 'Terminé' ])) , ' ; sans estimation : ' , (mesures select: [ :m | m charge isNil ]) size printString }.
-		  { 'Écarts du socle de sécurité'. (part value: ecarts size value: exigences size). (', ' join: (etude referentiels collect: [ :r | r reference , ' : ' , (r exigences reject: [ :e | e respectee ]) size printString ])) } } , niveaux
+		  { 'Écarts du socle de sécurité'. (part value: ecarts size value: exigences size). (', ' join: (etude referentiels collect: [ :r | r reference , ' : ' , r nonRespectees size printString ])) } } , niveaux
 ]
 
 { #category : 'accessing' }

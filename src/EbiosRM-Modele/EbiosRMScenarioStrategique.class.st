@@ -92,6 +92,13 @@ EbiosRMScenarioStrategique >> description: aString [
 ]
 
 { #category : 'accessing' }
+EbiosRMScenarioStrategique >> evenementsRetenus [
+	"The feared events reached that the study keeps (J74): those that count."
+
+	^ self evenementsRedoutes select: [ :e | e retenu ]
+]
+
+{ #category : 'accessing' }
 EbiosRMScenarioStrategique >> evenementsRedoutes [
 	"Answer the feared events reached by my paths, without duplicates, in the order of my paths."
 
@@ -137,7 +144,7 @@ EbiosRMScenarioStrategique >> graviteCalculee [
 	"The highest severity of the feared events of my paths (EXI_M3_21)."
 
 	| niveaux |
-	niveaux := (self evenementsRedoutes collect: [ :e | e gravite ]) reject: [ :each | each isNil ].
+	niveaux := (self evenementsRetenus collect: [ :e | e gravite ]) reject: [ :each | each isNil ].
 	^ niveaux ifEmpty: [ nil ] ifNotEmpty: [ niveaux first echelle plusHaut: niveaux ]
 ]
 
@@ -146,7 +153,7 @@ EbiosRMScenarioStrategique >> graviteDe: unChemin [
 	"The highest severity of the feared events of unChemin, or nil."
 
 	| niveaux |
-	niveaux := (unChemin evenementsRedoutes collect: [ :e | e gravite ]) reject: [ :each | each isNil ].
+	niveaux := (unChemin evenementsRetenus collect: [ :e | e gravite ]) reject: [ :each | each isNil ].
 	^ niveaux ifEmpty: [ nil ] ifNotEmpty: [ niveaux first echelle plusHaut: niveaux ]
 ]
 

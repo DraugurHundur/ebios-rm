@@ -22,7 +22,7 @@ The knowledge base of elementary actions (activity 4a, J41): #phasesAttaque (Ebi
 
 Their rating (activity 4b, J44): #methodeVraisemblance is the method used for all of them ('expresse', 'standard', 'avancee'); the ratings of the other methods stay in the elements. #grillesCotation (EbiosRMGrilleCotation) are the grids of the actions, #elementsCotation (EbiosRMElementCotation) the knowledge base that helps to rate them. Their likelihood (EbiosRMCalculVraisemblance, J45) follows #algorithmeVraisemblance with the advanced method; #croisements (EbiosRMCroisement) are the cells of its grid changed by the user.
 
-The risk scenarios (activity 5a, J49): #risques (EbiosRMRisque), with #casesStrategie (EbiosRMCaseStrategie), the cells of the risk map changed by the user. The risk treatment plan (activity 5b, J50): #mesures (EbiosRMMesure). How the risks are followed up (activity 5d, J53): #cadreSuivi, a formatted text.
+The risk scenarios (activity 5a, J49): #risques (EbiosRMRisque), with #casesStrategie (EbiosRMCaseStrategie), the cells of the risk map changed by the user. The risk treatment plan (activity 5b, J50): #mesures (EbiosRMMesure); its steps (activity 5c, J77): #etapesPlan (EbiosRMEtapePlan), counted in months from #debutPlan, a Date if it is known. How the risks are followed up (activity 5d, J53): #cadreSuivi, a formatted text.
 
 What a conversational robot proposed and the user has not validated yet (J71): #propositions (EbiosRMProposition).
 
@@ -74,7 +74,9 @@ Class {
 		'#mesures => EbiosRMAttribut',
 		'#cadreSuivi => EbiosRMAttribut',
 		'#decoupageRisques => EbiosRMAttribut',
-		'#propositions => EbiosRMAttribut'
+		'#propositions => EbiosRMAttribut',
+		'#debutPlan => EbiosRMAttribut',
+		'#etapesPlan => EbiosRMAttribut'
 	],
 	#category : 'EbiosRM-Modele',
 	#package : 'EbiosRM-Modele'
@@ -253,6 +255,7 @@ EbiosRMEtude class >> activiteDe: nomAttribut [
 	(#( #nom #mention #objectifs #cycleStrategique #cycleOperationnel #contraintes ) includes: nomAttribut) ifTrue: [ ^ '1a' ].
 	nomAttribut = #seuilsDangerosite ifTrue: [ ^ '3a' ].
 	nomAttribut = #cadreSuivi ifTrue: [ ^ '5d' ].
+	nomAttribut = #debutPlan ifTrue: [ ^ '5c' ].
 	nomAttribut = #decoupageRisques ifTrue: [ ^ '5a' ].
 	(#( #methodeVraisemblance #algorithmeVraisemblance ) includes: nomAttribut) ifTrue: [ ^ '4b' ].
 	^ nil
@@ -263,7 +266,7 @@ EbiosRMEtude class >> composants [
 
 	^ #( #misesAJour #echelles #participants #planning #missions #valeursMetier #biensSupports #evenementsRedoutes #referentiels
 	     #categoriesSources #categoriesObjectifs #sourcesRisque #couples #categoriesPartiesPrenantes #partiesPrenantes #criteresDangerosite #scenariosStrategiques #mesuresEcosysteme
-	     #phasesAttaque #categoriesActions #actionsElementaires #scenariosOperationnels #grillesCotation #elementsCotation #croisements #risques #casesStrategie #mesures #propositions )
+	     #phasesAttaque #categoriesActions #actionsElementaires #scenariosOperationnels #grillesCotation #elementsCotation #croisements #risques #casesStrategie #mesures #propositions #etapesPlan )
 ]
 
 { #category : 'versions' }
@@ -490,6 +493,22 @@ EbiosRMEtude >> evenementsParValeurMetier [
 ]
 
 { #category : 'feared events' }
+EbiosRMEtude >> evenementsRetenus [
+	"The feared events that the study keeps (J74), in the order of the table of the guide."
+
+	^ self evenementsParValeurMetier select: [ :e | e retenu ]
+]
+
+{ #category : 'feared events' }
+EbiosRMEtude >> liesA: unEvenement [
+	"What is linked to unEvenement: the couples, the attack paths and the risks of a single event."
+
+	^ (self couples select: [ :c | c evenements identityIncludes: unEvenement ]) asArray
+	  , (self cheminsAttaque select: [ :c | c evenementsRedoutes identityIncludes: unEvenement ]) asArray
+	  , (self risques select: [ :r | r evenement == unEvenement ]) asArray
+]
+
+{ #category : 'feared events' }
 EbiosRMEtude >> evenementsRedoutes [
 
 	^ evenementsRedoutes ifNil: [ #(  ) ]
@@ -544,7 +563,7 @@ EbiosRMEtude >> sourcesRisque [
 EbiosRMEtude >> couplesRetenusSansEvenement [
 	"Answer the couples kept linked to no feared event (guide v1.5, p. 40: each feared event linked to a couple, and the reverse)."
 
-	^ self couples select: [ :c | c retenu and: [ c evenements isEmpty ] ]
+	^ self couples select: [ :c | c retenu and: [ c evenementsRetenus isEmpty ] ]
 ]
 
 { #category : 'couples' }
@@ -554,7 +573,7 @@ EbiosRMEtude >> evenementsSansCouple [
 	| lies |
 	lies := IdentitySet new.
 	self couples do: [ :c | c retenu ifTrue: [ lies addAll: c evenements ] ].
-	^ self evenementsParValeurMetier reject: [ :e | lies includes: e ]
+	^ self evenementsRetenus reject: [ :e | lies includes: e ]
 ]
 
 { #category : 'ecosystem' }
@@ -740,9 +759,9 @@ EbiosRMEtude >> ecartsRapprochement [
 	nonCoches := OrderedCollection new.
 	self couples do: [ :c |
 		| atteints |
-		atteints := ((self scenariosStrategiques select: [ :s | s couple == c ]) flatCollect: [ :s | s evenementsRedoutes ]) asIdentitySet.
+		atteints := ((self scenariosStrategiques select: [ :s | s couple == c ]) flatCollect: [ :s | s evenementsRetenus ]) asIdentitySet.
 		(c retenu or: [ atteints notEmpty ]) ifTrue: [
-			c evenements do: [ :e | (atteints includes: e) ifFalse: [ sansScenario add: c -> e ] ].
+			c evenementsRetenus do: [ :e | (atteints includes: e) ifFalse: [ sansScenario add: c -> e ] ].
 			(atteints asArray sort: [ :a :b | (self evenementsRedoutes identityIndexOf: a) <= (self evenementsRedoutes identityIndexOf: b) ]) do: [ :e |
 				(c evenements identityIncludes: e) ifFalse: [ nonCoches add: c -> e ] ] ] ].
 	^ { sansScenario asArray. nonCoches asArray }
@@ -789,9 +808,9 @@ EbiosRMEtude >> actionsDe: uneCategorieOuUnePhase [
 
 { #category : 'attack base' }
 EbiosRMEtude >> ajouterActionsDe: uneBase [
-	"Merge the phases, categories and actions of uneBase into the study, by name without regard to case nor accents: a phase, a category or an action of the same name is kept as it is, the others are added at the end. Answer the number of elements added. To be called in an action of the journal."
+	"Merge the phases, categories and actions of uneBase into the study, by name without regard to case nor accents: a phase, a category or an action of the same name is kept as it is, the others are added at the end. An action whose techniques were never chosen takes those of the base (J76). Answer the number of elements added or completed. To be called in an action of the journal."
 
-	| ajoutes phases categories |
+	| ajoutes phases categories actions |
 	ajoutes := 0.
 	phases := uneBase phases collect: [ :p |
 		          (self de: self phasesAttaque nommeComme: p) ifNil: [
@@ -801,7 +820,13 @@ EbiosRMEtude >> ajouterActionsDe: uneBase [
 		              (self de: self categoriesActions nommeComme: c) ifNil: [
 			              ajoutes := ajoutes + 1.
 			              self ajouter: c dans: #categoriesActions ] ].
-	^ ajoutes + (self ajouterManquants: (uneBase actionsDans: categories phases: phases) dans: #actionsElementaires)
+	actions := uneBase actionsDans: categories phases: phases.
+	actions do: [ :a |
+		(self de: self actionsElementaires nommeComme: a) ifNotNil: [ :mienne |
+			(self manqueDesTechniquesDe: a sur: mienne) ifTrue: [
+				mienne techniques: a techniques.
+				ajoutes := ajoutes + 1 ] ] ].
+	^ ajoutes + (self ajouterManquants: actions dans: #actionsElementaires)
 ]
 
 { #category : 'attack base' }
@@ -869,7 +894,15 @@ EbiosRMEtude >> aLesActionsDe: uneBase [
 	| sontLa |
 	sontLa := [ :miens :siens | siens allSatisfy: [ :e | (self de: miens nommeComme: e) notNil ] ].
 	^ (sontLa value: self phasesAttaque value: uneBase phases) and: [
-		  (sontLa value: self categoriesActions value: (uneBase categoriesActionsDans: #(  ))) and: [ sontLa value: self actionsElementaires value: (uneBase actionsDans: #(  ) phases: #(  )) ] ]
+		  (sontLa value: self categoriesActions value: (uneBase categoriesActionsDans: #(  ))) and: [
+			  (uneBase actionsDans: #(  ) phases: #(  )) allSatisfy: [ :a |
+				  (self de: self actionsElementaires nommeComme: a) ifNil: [ false ] ifNotNil: [ :mienne | (self manqueDesTechniquesDe: a sur: mienne) not ] ] ] ]
+]
+
+{ #category : 'private' }
+EbiosRMEtude >> manqueDesTechniquesDe: uneActionDeBase sur: uneAction [
+
+	^ uneAction techniquesJamaisChoisies and: [ uneActionDeBase techniques notEmpty ]
 ]
 
 { #category : 'attack base' }
@@ -1130,16 +1163,19 @@ EbiosRMEtude >> evenementsNonCouverts [
 
 	| couverts |
 	couverts := self evenementsCouverts.
-	^ (self evenementsParValeurMetier reject: [ :e | couverts includes: e ]) sorted: [ :e | e gravite ifNil: [ 0 ] ifNotNil: [ :g | g valeur ] ] descending
+	^ (self evenementsRetenus reject: [ :e | couverts includes: e ]) sorted: [ :e | e gravite ifNil: [ 0 ] ifNotNil: [ :g | g valeur ] ] descending
 ]
 
 { #category : 'risks' }
 EbiosRMEtude >> valeursMetierNonCouvertes [
-	"Answer the business assets none of whose feared events is covered by a risk (EXI_M5_03), those without feared event included."
+	"Answer the business assets none of whose feared events is covered by a risk (EXI_M5_03), those without feared event included. Not those whose events are all left out: the study says why (J74)."
 
 	| couverts |
 	couverts := self evenementsCouverts.
-	^ self valeursMetier reject: [ :v | (self evenementsDe: v) anySatisfy: [ :e | couverts includes: e ] ]
+	^ self valeursMetier reject: [ :v |
+		  | siens |
+		  siens := self evenementsDe: v.
+		  (siens notEmpty and: [ siens noneSatisfy: [ :e | e retenu ] ]) or: [ siens anySatisfy: [ :e | e retenu and: [ couverts includes: e ] ] ] ]
 ]
 
 { #category : 'risks' }
@@ -1231,6 +1267,63 @@ EbiosRMEtude >> risquesSansMesure [
 	"Answer the risks that the strategy does not accept as they are and that no measure treats (guide v1.5, p. 74)."
 
 	^ self risques select: [ :r | r strategie notNil and: [ r strategie ~= EbiosRMStrategie acceptable and: [ (self mesuresDuRisque: r) isEmpty ] ] ]
+]
+
+{ #category : 'treatment plan' }
+EbiosRMEtude >> ajouterEtapesDesEcheances [
+	"Add a step for each deadline of the plan that has none, as one action. Answer the steps added."
+
+	| mois connus nouvelles |
+	connus := (self etapesPlan collect: [ :e | e mois ]) asSet.
+	mois := (self mesures collect: [ :m | self moisDe: m echeance ]) asSet select: [ :n | n notNil and: [ n > 0 and: [ (connus includes: n) not ] ] ].
+	nouvelles := mois asArray sort collect: [ :n | EbiosRMEtapePlan mois: n ].
+	nouvelles ifEmpty: [ ^ nouvelles ].
+	self executer: 'Ajouter les étapes des échéances' pendant: [ nouvelles do: [ :e | self ajouter: e dans: #etapesPlan ] ].
+	^ nouvelles
+]
+
+{ #category : 'treatment plan' }
+EbiosRMEtude >> debutPlan [
+	"Answer T0, the Date when the treatment plan starts, or nil."
+
+	^ debutPlan
+]
+
+{ #category : 'treatment plan' }
+EbiosRMEtude >> debutPlan: uneDate [
+
+	debutPlan := uneDate
+]
+
+{ #category : 'treatment plan' }
+EbiosRMEtude >> etapesDuPlan [
+	"Answer the steps of the plan in the order of time."
+
+	^ self etapesPlan sorted: [ :a :b | a mois <= b mois ]
+]
+
+{ #category : 'treatment plan' }
+EbiosRMEtude >> etapesPlan [
+
+	^ etapesPlan ifNil: [ #(  ) ]
+]
+
+{ #category : 'treatment plan' }
+EbiosRMEtude >> mesuresHorsEtapes [
+	"Answer the measures that no step can count: neither done nor with a deadline, or with a date while the start of the plan is not given."
+
+	^ self mesures select: [ :m | m statut ~= 'Terminé' and: [ m echeance isNil or: [ m echeance isInteger not and: [ self debutPlan isNil ] ] ] ]
+]
+
+{ #category : 'treatment plan' }
+EbiosRMEtude >> moisDe: uneEcheance [
+	"Answer the number of whole months, from the start of the plan, in which a deadline is over; nil when it cannot be told."
+
+	| mois |
+	(uneEcheance isNil or: [ uneEcheance isInteger ]) ifTrue: [ ^ uneEcheance ].
+	self debutPlan ifNil: [ ^ nil ].
+	mois := (uneEcheance year - self debutPlan year) * 12 + uneEcheance monthIndex - self debutPlan monthIndex.
+	^ (self debutPlan addMonths: mois) < uneEcheance ifTrue: [ mois + 1 ] ifFalse: [ mois ]
 ]
 
 { #category : 'follow-up' }

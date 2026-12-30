@@ -28,4 +28,7 @@ EBIOS RM est distribué sous licence MIT (fichier `LICENSE`). Les paquets contie
 ## Contenus
 
 - **La méthode EBIOS Risk Manager – Le guide**, version 1.5, septembre 2024, ANSSI, sous Licence Ouverte (Etalab, v1) : échelles, exemple de la société de biotechnologie, noms des étapes. L'ANSSI n'a ni approuvé ni évalué cette application.
+- **Guide d'hygiène informatique**, version 2.0, septembre 2017, ANSSI, sous Licence Ouverte (Etalab, v1) : titres des 42 mesures.
+- **Règlement (UE) 2024/2847**, annexe I, Journal officiel de l'Union européenne du 20.11.2024, © Union européenne, sous CC BY 4.0 : texte des exigences, avec des titres courts écrits pour ce projet. Seul le texte du Journal officiel fait foi.
+- **MITRE ATT&CK® Enterprise**, version 20.2 : numéros, noms et tactiques des techniques, sans leurs descriptions. © 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation. Texte : `attack.txt`. Le lien entre tactiques et phases, et celui entre actions et techniques, sont de ce projet, pas de MITRE.
 - **Base de connaissances fournie** : rédigée pour ce projet, sous licence MIT. Elle ne reprend pas les textes des fiches méthode de l'ANSSI.

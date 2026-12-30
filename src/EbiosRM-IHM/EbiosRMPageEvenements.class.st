@@ -3,6 +3,8 @@ I am the page of activity 1.c, « Identifier les événements redoutés et éval
 
 Columns: the business asset, typed as its reference (« VM1 »), or nothing for an event linked to none (EXI_M1_15); the feared event; the impacts, separated by semicolons, completed from the types of the guide (« financ » gives « Impacts financiers »); the severity, a level of the scale of the study (« 3 », « G3 » or « grave »); the justification of the impacts (EXI_M1_14).
 
+« Retenu » is a box: an event can be left out of the rest of the study, with its reason (J74); it is then in grey, and stays in the list and in the report. A check under the list names those left out without a reason, or still used further.
+
 The severity scale is recalled above the list; it is edited on the page of the frame (1a, tab « Échelles », J22). Every change is one action of the journal. « Exporter la page… » writes the table of the guide and the scale; « Importer dans la page… » fills the list.
 "
 Class {
@@ -12,7 +14,8 @@ Class {
 		'liste',
 		'echelle',
 		'ajouter',
-		'retirer'
+		'retirer',
+		'controle'
 	],
 	#category : 'EbiosRM-IHM',
 	#package : 'EbiosRM-IHM'
@@ -68,7 +71,7 @@ EbiosRMPageEvenements >> contenusExport [
 	^ {
 		  (EbiosRMContenuTableau
 			   titre: 'Événements redoutés'
-			   entetes: #( 'Réf.' 'Valeur métier' 'Événement redouté' 'Impacts' 'Gravité' 'Justification des impacts' )
+			   entetes: #( 'Réf.' 'Valeur métier' 'Événement redouté' 'Impacts' 'Gravité' 'Justification des impacts' 'Retenu' 'Motif si non retenu' )
 			   lignes: (etude evenementsParValeurMetier collect: [ :e |
 					    {
 						    e reference.
@@ -76,7 +79,9 @@ EbiosRMPageEvenements >> contenusExport [
 						    e libelle.
 						    ('; ' join: e impacts).
 						    (e gravite ifNotNil: [ :n | n titre ] ifNil: [ '' ]).
-						    e justification } ])).
+						    e justification.
+						    (e retenu ifTrue: [ 'Oui' ] ifFalse: [ 'Non' ]).
+						    e motifNonRetenu } ])).
 		  (EbiosRMContenuTableau
 			   titre: 'Échelle de gravité'
 			   entetes: #( 'Niveau' 'Intitulé' 'Description' )
@@ -98,6 +103,7 @@ EbiosRMPageEvenements >> defaultLayout [
 		  add: barre expand: false;
 		  add: echelle expand: false;
 		  add: liste;
+		  add: controle height: 64;
 		  yourself
 ]
 
@@ -159,7 +165,25 @@ EbiosRMPageEvenements >> initializePresenters [
 				 largeur: nil
 				 regle: EbiosRMRegleSaisie texte
 				 action: 'Justifier les impacts de l''événement redouté'
-				 faire: [ :e :texte | e justification: texte ]).
+				 faire: [ :e :texte | e justification: texte ]);
+		ajouterColonne: ((EbiosRMColonne title: 'Retenu' evaluated: [ :e | e retenu ifTrue: [ 'Oui' ] ifFalse: [ 'Non' ] ])
+				 width: 75;
+				 icone: [ :e | EbiosRMPageSocle iconeCase: e retenu ];
+				 auClic: [ :e | self basculerRetenu: e ];
+				 aussiParEspace;
+				 yourself)
+		filtrable: true;
+		ajouterColonne: ((self
+				  colonne: 'Motif si non retenu'
+				  texte: [ :e | e motifNonRetenu ]
+				  largeur: nil
+				  regle: EbiosRMRegleSaisie texte
+				  action: 'Dire pourquoi l''événement redouté n''est pas retenu'
+				  faire: [ :e :texte | e motifNonRetenu: texte ])
+				 modifiableSi: [ :e | e retenu not ];
+				 indication: 'À justifier';
+				 yourself).
+	liste tableau columns do: [ :c | c title = 'Gravité' ifFalse: [ c displayColor: [ :e | e retenu ifTrue: [ nil ] ifFalse: [ Color gray ] ] ] ].
 	liste cle: 'evenementsRedoutes'.
 	liste whenSupprimerDo: [ :desEvenements | self retirer: desEvenements ].
 	liste whenSelectionDo: [ :e | self rafraichirBoutons ].
@@ -171,7 +195,10 @@ EbiosRMPageEvenements >> initializePresenters [
 		           label: 'Retirer…';
 		           action: [ self retirer: liste tableau selectedItems ];
 		           yourself.
-	echelle := self newLabel
+	echelle := self newLabel.
+	controle := self newText
+		            beNotEditable;
+		            yourself
 ]
 
 { #category : 'accessing' }
@@ -203,6 +230,12 @@ EbiosRMPageEvenements >> modeleImport [
 			 lire: [ :e | e gravite ]
 			 ecrire: [ :e :v | e gravite: v ]).
 	modele colonne: (EbiosRMColonneImport nom: 'Justification des impacts' regle: EbiosRMRegleSaisie texte lire: [ :e | e justification ] ecrire: [ :e :v | e justification: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Retenu' regle: EbiosRMRegleSaisie ouiNon lire: [ :e | e retenu ] ecrire: [ :e :v | e retenu: v ~~ false ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Motif si non retenu'
+			 regle: EbiosRMRegleSaisie texte
+			 lire: [ :e | e motifNonRetenu ]
+			 ecrire: [ :e :v | e retenu ifFalse: [ e motifNonRetenu: v ] ]).
 	modele cle: 'Événement redouté'.
 	modele ignorer: #( 'Réf.' ).
 	modele existants: [ etude evenementsRedoutes ] creer: [ EbiosRMEvenementRedoute new ] ajouter: [ :e | etude ajouter: e dans: #evenementsRedoutes ].
@@ -218,6 +251,7 @@ EbiosRMPageEvenements >> rafraichir [
 	echelle label: (gravite
 			 ifNil: [ '' ]
 			 ifNotNil: [ 'Gravité : ' , (' · ' join: (gravite niveaux collect: [ :n | n texte , ' ' , n libelle ])) , ' (échelle modifiable en 1a)' ]).
+	controle text: self texteControle.
 	self rafraichirBoutons
 ]
 
@@ -235,4 +269,32 @@ EbiosRMPageEvenements >> valeurDuFiltre [
 	colonne := liste colonnesVisibles detect: [ :each | each title = 'Valeur métier' ] ifNone: [ ^ nil ].
 	texte := (liste critereDe: colonne) choix ifNil: [ ^ nil ].
 	^ self etude valeursMetier detect: [ :v | (self class texteDeValeur: v) = texte ] ifNone: [ nil ]
+]
+
+{ #category : 'actions' }
+EbiosRMPageEvenements >> basculerRetenu: unEvenement [
+
+	self
+		executer: (unEvenement retenu
+				 ifTrue: [ 'Ne pas retenir l''événement redouté' ]
+				 ifFalse: [ 'Retenir l''événement redouté' ])
+		pendant: [ unEvenement basculerRetenu ]
+]
+
+{ #category : 'accessing' }
+EbiosRMPageEvenements >> controle [
+
+	^ controle
+]
+
+{ #category : 'private' }
+EbiosRMPageEvenements >> texteControle [
+
+	| tous retenus lignes |
+	tous := self etude evenementsRedoutes size.
+	tous = 0 ifTrue: [ ^ '' ].
+	retenus := self etude evenementsRetenus size.
+	retenus = tous ifTrue: [ ^ 'Tous les événements redoutés sont retenus pour la suite. Décochez « Retenu » pour en écarter un, avec son motif.' ].
+	lignes := (EbiosRMCoherenceEtude de: self etude) evenementsRedoutes.
+	^ String cr join: { (retenus printString , ' événement(s) redouté(s) retenu(s) sur ' , tous printString , ' ; les autres ne comptent pas dans la suite de l''étude.') } , (lignes collect: [ :l | '• ' , l ])
 ]

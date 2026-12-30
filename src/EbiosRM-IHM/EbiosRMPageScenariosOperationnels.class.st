@@ -5,7 +5,7 @@ I am the page of activity 4.a, « Élaborer les scénarios opérationnels »: th
 - « Actions des scénarios »: the actions of the scenario chosen above the table, numbered: name, elementary action of the base (« AE11 »), phase (that of the elementary action unless another one is typed: in bold), supporting asset (« BS6 »), the numbers of the actions that precede it (« 3, 4, 5 »: a cycle is refused, with the cell kept), ET or OU when there are several (EXI_M4_06, J43), whether it reaches the targeted objective, description. A new action goes after the one selected; Monter and Descendre change the numbers, not the links. Under the table, the attack graph of the scenario (EbiosRMGrapheOperationnel), drawn again at each change, with the ratings of activity 4b (J45); the selected action is framed in it, and a click on an action selects its row.
 - « Modes opératoires »: the operating modes of the chosen scenario: name, actions it goes through (« 1, 6, 13 »), description. Under the table, for the selected mode: what is not coherent in it (EbiosRMCoherenceMode); the actions of the scenario with a check box, what precedes and what follows each one; the graph where the mode is brought out, with the links it misses. « Compléter » adds the missing actions where the links leave no choice.
 
-- « Actions élémentaires »: the actions of the base, those of the knowledge base in a new study: reference, name, category, phase, description. The phase of an action is that of its category unless another one is typed (in bold); typing the phase of its category, or nothing, makes it follow its category again.
+- « Actions élémentaires »: the actions of the base, those of the knowledge base in a new study: reference, name, category, phase, description, techniques of MITRE ATT&CK (J76: typed by number or name, or chosen with « Techniques ATT&CK… », EbiosRMFenetreTechniques). The phase of an action is that of its category unless another one is typed (in bold); typing the phase of its category, or nothing, makes it follow its category again.
 - « Catégories »: the categories of actions, each in a phase.
 - « Phases »: the phases of the attack sequence, in their order; a new phase goes after the one selected.
 
@@ -45,7 +45,8 @@ Class {
 		'ajouterCategorie',
 		'retirerCategorie',
 		'ajouterPhase',
-		'retirerPhase'
+		'retirerPhase',
+		'choisirTechniques'
 	],
 	#category : 'EbiosRM-IHM',
 	#package : 'EbiosRM-IHM'
@@ -154,6 +155,22 @@ EbiosRMPageScenariosOperationnels >> categories [
 	^ categories
 ]
 
+{ #category : 'actions' }
+EbiosRMPageScenariosOperationnels >> choisirTechniques [
+	"Open the window for the selected action, and answer it."
+
+	| choisies |
+	choisies := actions tableau selectedItems.
+	choisies size = 1 ifFalse: [ ^ nil ].
+	^ EbiosRMFenetreTechniques ouvrirPour: choisies first dans: self etude
+]
+
+{ #category : 'accessing' }
+EbiosRMPageScenariosOperationnels >> choisirTechniquesBouton [
+
+	^ choisirTechniques
+]
+
 { #category : 'private' }
 EbiosRMPageScenariosOperationnels >> choixDuFiltre: unTitre dans: uneListe parmi: desElements [
 	"The element named by the filter of the column unTitre of uneListe, or nil."
@@ -184,16 +201,19 @@ EbiosRMPageScenariosOperationnels >> contenusExport [
 	| etude |
 	etude := self etude.
 	^ self contenusExportScenarios , {
-		  (EbiosRMContenuTableau
+		  ((EbiosRMContenuTableau
 			   titre: 'Actions élémentaires'
-			   entetes: #( 'Réf.' 'Action élémentaire' 'Catégorie' 'Phase' 'Description' )
+			   entetes: #( 'Réf.' 'Action élémentaire' 'Catégorie' 'Phase' 'Description' 'Techniques ATT&CK' )
 			   lignes: (etude actionsElementaires collect: [ :a |
 					    {
 						    a reference.
 						    a libelle.
 						    (EbiosRMPageSources nomDe: a categorie).
 						    (EbiosRMPageSources nomDe: a phase).
-						    a description } ])) enAnnexe.
+						    a description.
+						    (EbiosRMAttack texteDe: a techniques) } ]))
+			   remarque: ((etude actionsElementaires anySatisfy: [ :a | a techniques notEmpty ]) ifTrue: [ EbiosRMAttack mention ] ifFalse: [ nil ]);
+			   yourself) enAnnexe.
 		  (EbiosRMContenuTableau
 			   titre: 'Catégories d''actions élémentaires'
 			   entetes: #( 'Catégorie d''actions' 'Phase' 'Description' 'Actions' )
@@ -227,14 +247,14 @@ EbiosRMPageScenariosOperationnels >> initializeActions [
 		ajouterColonne: (self
 				 colonne: 'Action élémentaire'
 				 texte: [ :a | a libelle ifNil: [ '' ] ]
-				 largeur: 320
+				 largeur: 210
 				 regle: EbiosRMRegleSaisie texte obligatoire
 				 action: 'Renommer l''action élémentaire'
 				 faire: [ :a :texte | a libelle: texte ]);
 		ajouterColonne: ((self
 				  colonne: 'Catégorie'
 				  texte: [ :a | EbiosRMPageSources nomDe: a categorie ]
-				  largeur: 230
+				  largeur: 150
 				  regle: (EbiosRMRegleSaisie nommeParmi: [ etude categoriesActions ])
 				  action: 'Changer la catégorie de l''action élémentaire'
 				  faire: [ :a :c |
@@ -262,7 +282,17 @@ EbiosRMPageScenariosOperationnels >> initializeActions [
 				 largeur: nil
 				 regle: EbiosRMRegleSaisie texte
 				 action: 'Décrire l''action élémentaire'
-				 faire: [ :a :texte | a description: texte ]).
+				 faire: [ :a :texte | a description: texte ]);
+		ajouterColonne: ((self
+				  colonne: 'Techniques ATT&CK'
+				  texte: [ :a | EbiosRMAttack texteDe: a techniques ]
+				  largeur: nil
+				  regle: EbiosRMAttack regle
+				  action: 'Changer les techniques de l''action élémentaire'
+				  faire: [ :a :desNumeros | a techniques: desNumeros ])
+				 indication: 'Numéro ou nom…';
+				 largeurLibre: 160;
+				 yourself).
 	actions cle: 'operationnels.actions'.
 	actions whenSupprimerDo: [ :desActions | self retirer: desActions ].
 	actions whenSelectionDo: [ :a | self rafraichirBoutons ].
@@ -275,6 +305,11 @@ EbiosRMPageScenariosOperationnels >> initializeActions [
 		                 label: 'Retirer…';
 		                 action: [ self retirer: actions tableau selectedItems ];
 		                 yourself.
+	choisirTechniques := self newButton
+		                     label: 'Techniques ATT&CK…';
+		                     help: 'Choisir les techniques de l''action, par nom, numéro ou phase';
+		                     action: [ self choisirTechniques ];
+		                     yourself.
 	ajouterBase := self newButton
 		               label: 'Compléter la base';
 		               help: 'Ajoute les phases, catégories et actions qui manquent, par leur nom ; celles qui sont déjà là sont gardées telles quelles. La base se choisit dans « Options ».';
@@ -423,6 +458,7 @@ EbiosRMPageScenariosOperationnels >> modeleImportActions [
 			 lire: [ :a | a phase ]
 			 ecrire: [ :a :v | a phase: v ]).
 	modele colonne: (EbiosRMColonneImport nom: 'Description' regle: EbiosRMRegleSaisie texte lire: [ :a | a description ] ecrire: [ :a :v | a description: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Techniques ATT&CK' regle: EbiosRMAttack regle lire: [ :a | a techniques ] ecrire: [ :a :v | a techniques: v ]).
 	modele cle: 'Action élémentaire'.
 	modele ignorer: #( 'Réf.' ).
 	modele
@@ -497,7 +533,8 @@ EbiosRMPageScenariosOperationnels >> pageActions [
 						    spacing: 8;
 						    add: ajouterAction width: 170;
 						    add: retirerAction width: 100;
-						    add: ajouterBase width: 220;
+						    add: ajouterBase width: 170;
+						    add: choisirTechniques width: 180;
 						    yourself)
 				   expand: false;
 				   add: (self newLabel
@@ -581,6 +618,7 @@ EbiosRMPageScenariosOperationnels >> rafraichirBoutons [
 	monter enabled: (etape notNil and: [ scenarioChoisi notNil and: [ (scenarioChoisi numeroDe: etape) > 1 ] ]).
 	descendre enabled: (etape notNil and: [ scenarioChoisi notNil and: [ (scenarioChoisi numeroDe: etape) between: 1 and: scenarioChoisi actions size - 1 ] ]).
 	retirerAction enabled: actions tableau selectedItems notEmpty.
+	choisirTechniques enabled: actions tableau selectedItems size = 1.
 	retirerCategorie enabled: categories tableau selectedItems notEmpty.
 	retirerPhase enabled: phases tableau selectedItems notEmpty
 ]

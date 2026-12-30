@@ -1,7 +1,7 @@
 "
 I am the format of the files of EBIOS RM studies (see docs/format-fichier.md).
 
-The schema 1 is that of the version 1.0, the schema 2 that of the version 1.1 (#propositions, J71). A schema delivered does not change any more (J58): every change of #signature needs a new schema and its migration, see EbiosRMFormat. outils/essai-format.sh opens a study of each schema, kept for ever.
+The schema 1 is that of the version 1.0, the schema 2 that of the version 1.1 (#propositions, J71), the schema 3 that of the version 1.2 (feared events left out, J74): it may still change until this version is delivered. A schema delivered does not change any more (J58): every change of #signature needs a new schema and its migration, see EbiosRMFormat. outils/essai-format.sh opens a study of each schema, kept for ever.
 "
 Class {
 	#name : 'EbiosRMFormatEtude',
@@ -17,7 +17,7 @@ Class {
 { #category : 'accessing' }
 EbiosRMFormatEtude >> schemaCourant [
 
-	^ 2
+	^ 3
 ]
 
 { #category : 'accessing' }
@@ -59,7 +59,9 @@ EbiosRMFormatEtude >> types [
 		  ('Risque' -> EbiosRMRisque).
 		  ('CaseStrategie' -> EbiosRMCaseStrategie).
 		  ('Mesure' -> EbiosRMMesure).
-		  ('Proposition' -> EbiosRMProposition) } asDictionary
+		  ('Proposition' -> EbiosRMProposition).
+		  ('EtapePlan' -> EbiosRMEtapePlan).
+		  ('PositionRisque' -> EbiosRMPositionRisque) } asDictionary
 ]
 
 { #category : 'reading' }
@@ -98,7 +100,7 @@ EbiosRMFormatEtude >> valeur: uneValeur estDeNature: uneNature [
 EbiosRMFormatEtude >> obligatoires [
 	"The attributes that the application always fills, and that the pages rely on. Never a link that the removal of its target empties: the study would not open again (a level of a cell of the maps, until the review after J56)."
 
-	^ #( 'reference' 'versionMajeure' 'versionMineure' 'niveaux' 'prefixe' 'Critere code' 'Echelle code' 'GrilleCotation code' 'Critere nom' 'Echelle nom' 'GrilleCotation nom' 'roles' 'cycle' 'version' 'Niveau echelle' 'Exigence referentiel' 'CaseStrategie strategie' 'Proposition element' 'Proposition activite' )
+	^ #( 'reference' 'versionMajeure' 'versionMineure' 'niveaux' 'prefixe' 'Critere code' 'Echelle code' 'GrilleCotation code' 'Critere nom' 'Echelle nom' 'GrilleCotation nom' 'roles' 'cycle' 'version' 'Niveau echelle' 'Exigence referentiel' 'CaseStrategie strategie' 'Proposition element' 'Proposition activite' 'EtapePlan mois' )
 ]
 
 { #category : 'reading' }
@@ -145,11 +147,17 @@ EbiosRMFormatEtude >> natures [
 			             ('modes' -> { EbiosRMModeOperatoire }).
 			             ('elements' -> { EbiosRMObjet }).
 			             ('propositions' -> { EbiosRMProposition }).
+			             ('etapesPlan' -> { EbiosRMEtapePlan }).
+			             ('positions' -> { EbiosRMPositionRisque }).
+			             ('PositionRisque risque' -> EbiosRMRisque).
+			             ('mois' -> #entier).
+			             ('debutPlan' -> #date).
 			             ('Proposition element' -> EbiosRMElement).
 			             ('Couple evenements' -> { EbiosRMEvenementRedoute }).
 			             ('CheminAttaque evenements' -> { EbiosRMEvenementStrategique }).
 			             ('releve' -> #( #texte )).
 			             ('impacts' -> #( #texte )).
+			             ('techniques' -> #( #texte )).
 			             ('activites' -> #( #texte )).
 			             ('ateliers' -> #( #entier )).
 			             ('roles' -> #( #texte 5 )).
@@ -184,7 +192,9 @@ EbiosRMFormatEtude >> natures [
 			             ('cycleStrategique' -> #entier).
 			             ('cycleOperationnel' -> #entier).
 			             ('respectee' -> #booleen).
+			             ('sansObjet' -> #booleen).
 			             ('critique' -> #booleen).
+			             ('nonRetenu' -> #booleen).
 			             ('date' -> #date).
 			             ('echeance' -> #echeance) } , (#( 'gravite' 'vraisemblance' 'probabilite' 'difficulte' 'graviteForcee' 'vraisemblanceForcee' 'vraisemblanceDirecte' 'graviteDirecte'
 			              'graviteReevaluee' 'vraisemblanceReevaluee' 'dependance' 'penetration' 'maturite' 'confiance' 'dependanceCible' 'penetrationCible' 'maturiteCible' 'confianceCible' ) collect: [ :nom |
@@ -237,4 +247,24 @@ EbiosRMFormatEtude >> migrerDepuis1: donnees [
 	"Version 1.1: the marks of what a robot proposed."
 
 	((donnees at: 'elements') detect: [ :e | (e at: 'type') = 'Etude' ]) at: 'attributs' ifPresent: [ :a | a at: 'propositions' put: #(  ) ]
+]
+
+{ #category : 'migrations' }
+EbiosRMFormatEtude >> migrerDepuis2: donnees [
+	"Version 1.2: the feared events left out (every one was kept), the source of a baseline, the text of a requirement and whether it applies, the techniques of an elementary action, and the steps of the treatment plan."
+
+	(donnees at: 'elements') do: [ :e |
+		(e at: 'type') = 'Etude' ifTrue: [
+			e at: 'attributs' ifPresent: [ :a |
+				a
+					at: 'debutPlan' put: nil;
+					at: 'etapesPlan' put: #(  ) ] ].
+		(#( 'Referentiel' 'Exigence' ) includes: (e at: 'type')) ifTrue: [ e at: 'attributs' ifPresent: [ :a | a at: 'detail' put: nil ] ].
+		(e at: 'type') = 'Exigence' ifTrue: [ e at: 'attributs' ifPresent: [ :a | a at: 'sansObjet' put: nil ] ].
+		(e at: 'type') = 'ActionElementaire' ifTrue: [ e at: 'attributs' ifPresent: [ :a | a at: 'techniques' put: nil ] ].
+		(e at: 'type') = 'EvenementRedoute' ifTrue: [
+			e at: 'attributs' ifPresent: [ :a |
+				a
+					at: 'nonRetenu' put: nil;
+					at: 'motifNonRetenu' put: nil ] ] ]
 ]

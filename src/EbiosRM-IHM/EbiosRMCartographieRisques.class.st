@@ -3,7 +3,7 @@ I build the risk map of a study (EXI_M5_01, J49): the matrix of EbiosRM-Cartogra
 
 With #avecStrategies: false, the cells have no colour (guide v1.5, p. 72); else those of the strategy (p. 75), and a risk whose strategy was decided otherwise has its own colour.
 
-With #residuelle: true (EXI_M5_10, J51), the same matrix with the residual levels; a risk that moved shows where it came from.
+With #residuelle: true (EXI_M5_10, J51), the same matrix with the residual levels; a risk that moved shows where it came from. With #etape: (J77), the same matrix at a step of the treatment plan; a risk that moved shows where the step before had left it.
 
 #nonPlaces answers the risks without severity or likelihood: they have no place on the map, and the page says so.
 "
@@ -14,7 +14,8 @@ Class {
 		'etude',
 		'risques',
 		'avecStrategies',
-		'residuelle'
+		'residuelle',
+		'etape'
 	],
 	#category : 'EbiosRM-IHM',
 	#package : 'EbiosRM-IHM'
@@ -55,13 +56,15 @@ EbiosRMCartographieRisques >> infobulleDe: unRisque [
 		  flux
 			  nextPutAll: (EbiosRMPageScenarios texteDeLien: unRisque);
 			  cr;
-			  nextPutAll: 'Gravité ' , (self texteNiveau: unRisque gravite puis: unRisque graviteResiduelle);
+			  nextPutAll: 'Gravité ' , (self texteNiveau: (self graviteAvant: unRisque) puis: (self graviteDe: unRisque));
 			  cr;
-			  nextPutAll: 'Vraisemblance ' , (self texteNiveau: unRisque vraisemblance puis: unRisque vraisemblanceResiduelle).
+			  nextPutAll: 'Vraisemblance ' , (self texteNiveau: (self vraisemblanceAvant: unRisque) puis: (self vraisemblanceDe: unRisque)).
 		  avecStrategies ifTrue: [
 			  flux
 				  cr;
-				  nextPutAll: (residuelle ifTrue: [ unRisque strategieResiduelle ifNil: [ '' ] ] ifFalse: [ (unRisque evaluation: #strategie) texte ]) ] ]
+				  nextPutAll: (etape
+						   ifNotNil: [ (etape strategieDe: unRisque) ifNil: [ '' ] ]
+						   ifNil: [ residuelle ifTrue: [ unRisque strategieResiduelle ifNil: [ '' ] ] ifFalse: [ (unRisque evaluation: #strategie) texte ] ]) ] ]
 ]
 
 { #category : 'accessing' }
@@ -73,7 +76,7 @@ EbiosRMCartographieRisques >> matrice [
 	vraisemblances := (etude echelleDe: 'vraisemblance') ifNil: [ ^ nil ] ifNotNil: [ :e | e niveaux ].
 	(gravites isEmpty or: [ vraisemblances isEmpty ]) ifTrue: [ ^ nil ].
 	matrice := EbiosRMMatrice
-		           titre: (residuelle ifTrue: [ 'Cartographie du risque résiduel' ] ifFalse: [ 'Cartographie du risque initial' ])
+		           titre: self titre
 		           gravites: (gravites collect: [ :n | n libelle ])
 		           vraisemblances: (vraisemblances collect: [ :n | n libelle ]).
 	avecStrategies ifFalse: [ matrice sansStrategies ].
@@ -86,11 +89,12 @@ EbiosRMCartographieRisques >> matrice [
 	self places do: [ :r |
 		| point |
 		point := EbiosRMMatricePoint libelle: r reference gravite: (self graviteDe: r) valeur vraisemblance: (self vraisemblanceDe: r) valeur.
-		(residuelle and: [ r gravite notNil and: [ r vraisemblance notNil ] ]) ifTrue: [ point depuisGravite: r gravite valeur vraisemblance: r vraisemblance valeur ].
+		(self montreLeDepart and: [ (self graviteAvant: r) notNil and: [ (self vraisemblanceAvant: r) notNil ] ]) ifTrue: [
+			point depuisGravite: (self graviteAvant: r) valeur vraisemblance: (self vraisemblanceAvant: r) valeur ].
 		matrice ajouterPoint: (point
 				 objet: r;
 				 infobulle: (self infobulleDe: r);
-				 couleur: ((avecStrategies and: [ r strategie ~= r strategieCalculee and: [ residuelle not or: [ r estReevalue not ] ] ])
+				 couleur: ((avecStrategies and: [ r strategie ~= r strategieCalculee and: [ (self graviteDe: r) == r gravite and: [ (self vraisemblanceDe: r) == r vraisemblance ] ] ])
 						  ifTrue: [ Color white mixed: 0.25 with: (EbiosRMMatrice couleurDe: (self class codeDe: r strategie)) ]
 						  ifFalse: [ nil ]);
 				 yourself) ].
@@ -160,7 +164,41 @@ EbiosRMCartographieRisques >> contenusExport: unTitre [
 { #category : 'private' }
 EbiosRMCartographieRisques >> graviteDe: unRisque [
 
+	etape ifNotNil: [ ^ etape graviteDe: unRisque ].
 	^ residuelle ifTrue: [ unRisque graviteResiduelle ] ifFalse: [ unRisque gravite ]
+]
+
+{ #category : 'accessing' }
+EbiosRMCartographieRisques >> etape: uneEtape [
+	"A step of the treatment plan (EbiosRMEtapePlan), or nil."
+
+	etape := uneEtape
+]
+
+{ #category : 'private' }
+EbiosRMCartographieRisques >> graviteAvant: unRisque [
+	"Where the risk came from: the step before, else the initial risk."
+
+	^ etape ifNil: [ unRisque gravite ] ifNotNil: [ etape graviteAvant: unRisque ]
+]
+
+{ #category : 'private' }
+EbiosRMCartographieRisques >> montreLeDepart [
+
+	^ residuelle or: [ etape notNil ]
+]
+
+{ #category : 'accessing' }
+EbiosRMCartographieRisques >> titre [
+
+	etape ifNotNil: [ ^ 'Cartographie du risque à ' , etape titre ].
+	^ residuelle ifTrue: [ 'Cartographie du risque résiduel' ] ifFalse: [ 'Cartographie du risque initial' ]
+]
+
+{ #category : 'private' }
+EbiosRMCartographieRisques >> vraisemblanceAvant: unRisque [
+
+	^ etape ifNil: [ unRisque vraisemblance ] ifNotNil: [ etape vraisemblanceAvant: unRisque ]
 ]
 
 { #category : 'accessing' }
@@ -173,12 +211,13 @@ EbiosRMCartographieRisques >> residuelle: aBoolean [
 EbiosRMCartographieRisques >> texteNiveau: unNiveau puis: unAutre [
 	"« V3 – Très vraisemblable », or on the residual map « V3 – Très vraisemblable → V2 – Vraisemblable »."
 
-	(residuelle and: [ unAutre ~~ unNiveau ]) ifFalse: [ ^ unNiveau titre ].
+	(self montreLeDepart and: [ unAutre ~~ unNiveau ]) ifFalse: [ ^ unNiveau titre ].
 	^ (unNiveau ifNil: [ '?' ] ifNotNil: [ unNiveau titre ]) , ' → ' , unAutre titre
 ]
 
 { #category : 'private' }
 EbiosRMCartographieRisques >> vraisemblanceDe: unRisque [
 
+	etape ifNotNil: [ ^ etape vraisemblanceDe: unRisque ].
 	^ residuelle ifTrue: [ unRisque vraisemblanceResiduelle ] ifFalse: [ unRisque vraisemblance ]
 ]

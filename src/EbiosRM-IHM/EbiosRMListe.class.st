@@ -416,3 +416,13 @@ EbiosRMListe >> montrerColonnesRemplies [
 	masquees size = colonnes size ifTrue: [ masquees remove: colonnes first ].
 	self afficherColonnes
 ]
+
+{ #category : 'accessing' }
+EbiosRMListe >> choisir: uneValeur auCritere: unTitre [
+	"Set the filter of the column titled unTitre, as the user would; a value it does not offer changes nothing."
+
+	criteres keysAndValuesDo: [ :colonne :selecteur |
+		(colonne title = unTitre and: [ elements anySatisfy: [ :e | (colonne valeursFiltreDe: e) includes: uneValeur ] ]) ifTrue: [
+			selecteur choix: uneValeur.
+			self appliquer ] ]
+]

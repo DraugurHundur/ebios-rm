@@ -107,6 +107,20 @@ EbiosRMTableauConteneur >> calculateColumnWidths [
 	^ souhaits with: planchers collect: [ :souhait :plancher | (plancher + (souhait - plancher * reste)) floor ]
 ]
 
+{ #category : 'updating' }
+EbiosRMTableauConteneur >> updateHeaderRow [
+	"A narrow column cuts its title: the balloon gives it whole (W6)."
+
+	| colonnes |
+	super updateHeaderRow.
+	headerRow ifNil: [ ^ self ].
+	colonnes := self table columns select: [ :each | each model isKindOf: EbiosRMColonne ].
+	colonnes size = self table columns size ifFalse: [ ^ self ].
+	headerRow submorphs withIndexDo: [ :entete :index |
+		(colonnes at: index ifAbsent: [ nil ]) ifNotNil: [ :colonne |
+			colonne model title ifNotEmpty: [ entete setBalloonText: colonne model aide ] ] ]
+]
+
 { #category : 'accessing' }
 EbiosRMTableauConteneur class >> largeurMinimaleLibre [
 	"What a column without width gets at least when the table is too narrow."

@@ -18,6 +18,7 @@ Défauts trouvés dans Pharo, ses bibliothèques ou sa machine virtuelle. **Revu
 | [002](002-double-presentation.md), [003](003-echelle-fractionnaire-floue.md), [015](015-parenthese-encadree-sans-focus.md), [020](020-liste-fermee-sans-raison.md), [025](025-boites-decalees-d-un-pixel.md) | Affichage et champs de texte | pharo-project/pharo, un ticket chacun |
 | [005](005-largeur-fixe-decale-contenu.md), [013](013-boutons-dialogue-largeur-fixe.md), [017](017-raccourci-double-spec.md), [018](018-lignes-alternees-perdues.md), [019](019-recherche-non-desactivee.md) | Composants Spec | pharo-spec/Spec, un ticket chacun |
 | [027](027-clic-ignore-apres-glisser.md) | Clic ignoré après le glisser d'une ligne déjà choisie (ajoutée le 29/12/2026) | pharo-project/pharo, nouveau ticket |
+| [028](028-case-a-cocher-200-pixels.md) | Case à cocher toujours large de 200 pixels (ajoutée le 30/12/2026) | pharo-spec/Spec, nouveau ticket |
 | [011](011-roassal-zoom-sans-position-souris.md) | Zoom à la molette | pharo-graphics/Roassal, nouveau ticket |
 | [026](026-git-sha256.md) | Dépôts Git au format SHA-256 | pharo-vcs/iceberg, nouveau ticket |
 

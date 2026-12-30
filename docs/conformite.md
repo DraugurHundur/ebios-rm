@@ -69,8 +69,8 @@ Les données de sortie du guide, atelier par atelier, se trouvent toutes dans le
 | EXI_M1_14 | Justification des impacts | Couverte | 1c, « Justification des impacts » | `testEvenementsRedoutes` |
 | EXI_M1_15 | Événement sans valeur métier, vraisemblance en mode express | Couverte | 1c, puis 5a (vraisemblance saisie) | `testOrdreDuTableau`, `testRisqueNonIntentionnel` |
 | EXI_M1_16 | Exporter les événements redoutés | Couverte | 1c, Ctrl+E | `testEvenementsRedoutes` |
-| EXI_M1_17 | Référentiels et exigences saisis. *Option : import* | Couverte, option comprise | 1d | `testSocle` |
-| EXI_M1_18 | Cocher chaque exigence, ou tout le référentiel | Couverte | 1d | `testSocle`, `testCocherTout` |
+| EXI_M1_17 | Référentiels et exigences saisis, ou ajoutés depuis un référentiel fourni. *Option : import* | Couverte, option comprise | 1d | `testSocle` |
+| EXI_M1_18 | Cocher chaque exigence, ou tout le référentiel | Couverte. En plus : « sans objet » | 1d | `testSocle`, `testCocherTout`, `testSansObjet` |
 | EXI_M1_19 | Montrer ou cacher le détail en un clic | Couverte | 1d, triangle | `testSocle` |
 | EXI_M1_20 | Indicateur de couleur de l'état d'application | Couverte | 1d, « État d'application » | `testSocle`, `testEtatCalculeOuChoisi` |
 | EXI_M1_21 | Commentaire ou justification par exigence | Couverte | 1d | `testSocle` |
@@ -131,7 +131,7 @@ Les données de sortie du guide, atelier par atelier, se trouvent toutes dans le
 | --- | --- | --- | --- | --- |
 | EXI_M4_01 | Scénarios opérationnels et modes opératoires : nom, description, scénario stratégique | Couverte | 4a | `testScenariosOperationnels`, `testCoherenceDesModes` |
 | EXI_M4_02 | *Option : glisser-déposer des actions* | Option non faite (V2) | – | – |
-| EXI_M4_03 | Base d'actions par défaut, par catégorie et phase, modifiable | Couverte | 4a, trois derniers onglets | `testBaseActionsElementaires`, `testNouvellePhase` |
+| EXI_M4_03 | Base d'actions par défaut, par catégorie et phase, avec des techniques ATT&CK, modifiable | Couverte | 4a, trois derniers onglets | `testBaseActionsElementaires`, `testNouvellePhase` |
 | EXI_M4_04 | *Option : importer et fusionner des bases* | Option faite | 4a | `testBaseActionsElementaires`, `testFusionSansDoublon` |
 | EXI_M4_05 | Un bien support par action | Couverte (précision 2) | 4a, « Bien support » | `testScenariosOperationnels` |
 | EXI_M4_06 | Opérateurs ET et OU | Couverte | 4a, « Opérateur » et graphe | `testOperateurs`, `testEt` |
@@ -161,7 +161,7 @@ Les données de sortie du guide, atelier par atelier, se trouvent toutes dans le
 | EXI_M5_07 | Exporter tout ou partie du plan ; tri et filtres | Couverte | 5b, Ctrl+E | `testPlanDeTraitement` |
 | EXI_M5_08 | Réévaluer en glissant sur la carte ou dans le tableau | Couverte | 5c | `testRisquesResiduels` |
 | EXI_M5_09 | Niveaux résiduels « forcés » | Couverte | 5c | `testForcage` |
-| EXI_M5_10 | Cartographie résiduelle, mêmes échelles | Couverte | 5c, « Réévaluation » | `testRisquesResiduels` |
+| EXI_M5_10 | Cartographie résiduelle, mêmes échelles ; et à chaque étape du plan (guide, p. 79) | Couverte | 5c, « Réévaluation » et « Étapes » | `testRisquesResiduels`, `testEtapesDuPlan` |
 | EXI_M5_11 | Exporter la cartographie résiduelle et la synthèse | Couverte | 5c, Ctrl+E | `testRisquesResiduels` |
 | EXI_M5_12 | Documenter les risques résiduels (modèle p. 78), exporter la liste. *Option : filtres* | Couverte, option comprise | 5c, « Fiches » | `testFicheDuRisque`, `testFichesDesRisquesResiduels` |
 

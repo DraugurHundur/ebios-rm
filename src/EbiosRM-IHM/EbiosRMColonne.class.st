@@ -6,6 +6,7 @@ An editable column (#beEditable) shows its #indication: in grey in an empty cell
 A column may show an icon in each cell (#icone:, a check box for instance), and do an action when a cell is clicked (#auClic:) instead of editing it; in an EbiosRMTableau, the space bar does the action of the column marked #aussiParEspace on the selected rows (J28).
 In an EbiosRMListe, a filterable column offers the texts of its cells as criteria; with #valeursFiltre:, a row gives several values instead, one criterion each (the business assets of a supporting asset).
 With a rule (#regle:, EbiosRMRegleSaisie), the action given to #onAcceptEdition: receives the value of the rule. A refused input stays in its cell, framed in red with the message as help, until it is corrected or cancelled with Escape (EbiosRMTableau>>#refusDe:colonne:, J21). #verifier: adds a check that depends on the row, after the rule: the predecessors of an action refuse a cycle (J42).
+With #teinterSaisie, the cells that can be edited have a pale yellow background: a page that mixes what is typed there and what comes from the rest of the study tells them apart (W6). #aide: explains the column, in the balloon of its header.
 "
 Class {
 	#name : 'EbiosRMColonne',
@@ -25,7 +26,8 @@ Class {
 		'lignesMaximum',
 		'indicationPar',
 		'largeurLibre',
-		'insecable'
+		'insecable',
+		'aide'
 	],
 	#category : 'EbiosRM-IHM',
 	#package : 'EbiosRM-IHM'
@@ -104,6 +106,31 @@ EbiosRMColonne >> indication: aString [
 EbiosRMColonne >> estModifiablePour: anObject [
 
 	^ self isEditable and: [ modifiable isNil or: [ modifiable value: anObject ] ]
+]
+
+{ #category : 'accessing' }
+EbiosRMColonne >> aide [
+	"The balloon of my header: my whole title, that a narrow column cuts (W6), and what I am when it is told."
+
+	^ aide ifNil: [ self title ] ifNotNil: [ self title , ' : ' , aide ]
+]
+
+{ #category : 'accessing' }
+EbiosRMColonne >> aide: unTexte [
+
+	aide := unTexte
+]
+
+{ #category : 'accessing' }
+EbiosRMColonne class >> couleurDeSaisie [
+
+	^ Color r: 1.0 g: 0.97 b: 0.80
+]
+
+{ #category : 'accessing' }
+EbiosRMColonne >> teinterSaisie [
+
+	self displayBackgroundColor: [ :x | (self estModifiablePour: x) ifTrue: [ self class couleurDeSaisie ] ifFalse: [ nil ] ]
 ]
 
 { #category : 'accessing' }

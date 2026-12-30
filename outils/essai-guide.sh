@@ -40,7 +40,7 @@ clic 655 121; sleep 0.5; clic 500 152; valide "Site de vente"
 page 153; clic 549 122; valide "Site indisponible plusieurs jours"
 photo avant-cellules
 cellule 500 280 VM1
-cellule 1035 280 3
+cellule 895 280 3
 photo evenement
 arret 2
 
@@ -69,7 +69,7 @@ clic 537 121; sleep 0.5; clic 480 152; valide "Sauvegardes hors ligne testées c
 photo 5b-plan
 cellule 806 309 R1
 page 489; sleep 0.5; photo 5c-avant
-cellule 993 560 2
+cellule 993 574 2
 photo residuel
 arret 5
 

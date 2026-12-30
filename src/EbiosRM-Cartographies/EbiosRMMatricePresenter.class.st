@@ -12,7 +12,8 @@ Class {
 		'selection',
 		'blocClic',
 		'blocDeplacer',
-		'blocCase'
+		'blocCase',
+		'deplacable'
 	],
 	#category : 'EbiosRM-Cartographies',
 	#package : 'EbiosRM-Cartographies'
@@ -38,6 +39,13 @@ EbiosRMMatricePresenter >> exporterPng: aFileReference largeur: aNumber [
 	^ dessin exporterPng: aFileReference largeur: aNumber
 ]
 
+{ #category : 'accessing' }
+EbiosRMMatricePresenter >> deplacable: aBoolean [
+	"Whether the risks can be dragged, from the next #matrice: on: the drawing says so only then (W6)."
+
+	deplacable := aBoolean
+]
+
 { #category : 'initialization' }
 EbiosRMMatricePresenter >> initializePresenters [
 
@@ -50,7 +58,7 @@ EbiosRMMatricePresenter >> matrice: uneMatrice [
 
 	dessin := EbiosRMMatriceDessin matrice: uneMatrice.
 	dessin whenClicDo: [ :point | blocClic ifNotNil: [ blocClic value: point ] ].
-	blocDeplacer ifNotNil: [
+	(blocDeplacer notNil and: [ deplacable ~= false ]) ifTrue: [
 		dessin whenDeplacerDo: [ :point :g :v | blocDeplacer value: point value: g value: v ] ].
 	blocCase ifNotNil: [ dessin whenCaseDo: [ :g :v | blocCase value: g value: v ] ].
 	dessin selectionner: selection.

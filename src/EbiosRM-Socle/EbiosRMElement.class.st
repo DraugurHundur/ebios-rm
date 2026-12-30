@@ -183,6 +183,13 @@ EbiosRMElement >> ajouter: unElement dans: nomAttribut [
 		  unElement ]
 ]
 
+{ #category : 'accessing' }
+EbiosRMElement >> racine [
+	"Answer the study I belong to, or nil without a journal."
+
+	^ journal ifNotNil: [ journal racine ]
+]
+
 { #category : 'enumerating' }
 EbiosRMElement >> composantsDirects [
 	"Answer the elements that belong to me."

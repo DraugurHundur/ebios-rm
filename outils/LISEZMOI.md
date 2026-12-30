@@ -12,6 +12,7 @@
 | `outils/capturer.sh <Classe> <fichier.png> [LxH]` | Ouvre un présentateur Spec sous écran virtuel et le capture |
 | `outils/paquet.sh [Classe]` | Fabrique les paquets de l'application fermée, Linux (`.tar.gz`) et Windows (`.zip`), dans `build/paquets` |
 | `outils/essai-format.sh` | Ouvre les études de référence de `outils/references`, une par schéma, et vérifie que rien n'est perdu (J58) |
+| `python3 -I outils/extraire-attack.py <fichier.json>` | Tire d'un fichier STIX d'ATT&CK, téléchargé à part, les numéros, noms et tactiques fournis avec l'application (J76) |
 | `outils/identite-windows.py` | Appelé par `paquet.sh` : met dans le programme Windows l'icône et le nom de l'application, à la place de ceux de Pharo (J58) |
 | `outils/essai-guide.sh` | Suit le chapitre 3 du guide d'utilisation dans le paquet Linux, puis compare l'étude obtenue à celle que le guide annonce (J57) ; avec `images`, renouvelle les images du guide |
 | `outils/essai-metacello.sh` | Exécute les commandes du `README.md` dans une image Pharo 14 neuve : chargement par Metacello, ouverture, fermeture par la croix (J57) |
@@ -26,6 +27,7 @@
 | `outils/recette-atelier4.sh` | Recette de l'atelier 4 (J48) : ouvre les ateliers 1 à 3 de l'exemple biotech (écrits par le code) dans le paquet Linux, sous écran virtuel ; saisit au clavier les biens supports ajoutés, les scénarios opérationnels, les actions et leurs liens, les modes opératoires, les cotes de la méthode avancée puis les vraisemblances de la méthode expresse ; enregistre, compare les ateliers 1 à 4 à `EbiosRMExempleBiotech atelier4` (aucun écart admis), exporte les deux pages. Environ 5 minutes ; `PAS=1` photographie chaque ligne, `ARRET=1b`, `4a` ou `4b` arrête après cette partie. Résultats dans `build/recette4` |
 | `outils/recette-atelier5.sh` | Recette de l'atelier 5 (J53) : ouvre les ateliers 1 à 4 de l'exemple biotech (écrits par le code) dans le paquet Linux, sous écran virtuel ; crée les risques et les renomme, saisit au clavier le plan de traitement, réévalue les risques (un par glisser sur la matrice), remplit la fiche de R3 et insère la trame du cadre de suivi ; enregistre, compare les ateliers 1 à 5 à `EbiosRMExempleBiotech atelier5` (aucun écart admis), exporte les quatre pages. Environ 5 minutes ; `PAS=1` photographie chaque ligne, `ARRET=5a`, `5b`, `5c` ou `5d` arrête après l'activité. Résultats dans `build/recette5` |
 | `outils/recette-robot.sh` | Recette du robot et des imports (J73), dans le paquet Linux, à la souris : copier une demande, reprendre une réponse, écarter, annuler, valider, importer plusieurs tableaux, écrire une base. Aucun robot n'est appelé |
+| `outils/recette-complements.sh` | Recette des nouveautés de la 1.2 (J78), dans le paquet Linux : événement écarté, référentiel fourni, technique ATT&CK, étapes du plan, rapport |
 | `outils/essai-reprise.sh [nombre]` | Tue Pharo (kill -9) pendant qu'une étude change, puis vérifie que la dernière sauvegarde automatique est proposée et reprise à l'identique |
 | `outils/mesurer-tableau.sh [LxH]` | Mesure le tableau de 1 000 lignes sous écran virtuel (défilement, recherche, critère, tri) ; `PPP=120` pour 125 %, `RAPIDE=1` pour l'affichage rapide ; rapport dans `build/mesures` |
 | `outils/mcp.sh construire\|demarrer\|arreter\|etat` | Image Pharo avec le serveur MCP (Evref-BL/MCP), pour que Claude travaille dans une image vivante |
@@ -41,4 +43,3 @@ Tout le résultat va dans `build/`, qui peut être supprimé sans perte.
 
 - Le dépôt reste la seule référence. Le code mis au point dans l'image est recopié dans `src` puis vérifié par `outils/tout.sh` ; l'image se reconstruit à volonté.
 - Le serveur n'écoute que sur la machine locale et refuse les requêtes d'une autre origine, mais tout programme local peut lui faire exécuter du code : l'arrêter (`outils/mcp.sh arreter`) en fin de travail.
-

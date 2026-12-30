@@ -5,7 +5,10 @@ I am the page of activity 1.d, « Déterminer le socle de sécurité » (EXI_M1_
 - the check box of a requirement says whether it is met; the one of a baseline ticks or unticks all its requirements, and is half ticked when only some are met (EXI_M1_18). The space bar does the same on the selected rows;
 - the state of application of a baseline is computed from its requirements and shown in the colour of the guide (green, orange, red, EXI_M1_20); the user may choose another one in the cell, and empty it to follow the computation again (EXI_M1_22);
 - « Commentaire ou justification »: of the gap, for a requirement (EXI_M1_21); of the state, for a baseline;
-- « Écarts seulement » keeps the requirements not met, the « écarts » of the guide, and their baselines (EXI_M1_23, optional).
+- « Sans objet » says that the selected requirements do not apply to the object of the study, or that they do again (J78): they are neither met nor gaps, and the comment says why;
+- « Écarts seulement » keeps the requirements not met, the « écarts » of the guide, and their baselines (EXI_M1_23, optional);
+- « Référentiel fourni… » adds a baseline given with the application (EbiosRMReferentielFourni, J75);
+- the text under the table shows the source of the baseline chosen, or the full text of the requirement.
 
 « Exporter la page… » writes the table of the guide (p. 28-29: one row per gap), then the requirements. « Importer dans la page… » fills the selected baseline with requirements (EXI_M1_17, optional).
 "
@@ -21,7 +24,10 @@ Class {
 		'ajouterExigence',
 		'retirer',
 		'deplier',
-		'replier'
+		'replier',
+		'fourni',
+		'detail',
+		'sansObjet'
 	],
 	#category : 'EbiosRM-IHM',
 	#package : 'EbiosRM-IHM'
@@ -99,6 +105,43 @@ EbiosRMPageSocle >> ajouterReferentielBouton [
 	^ ajouterReferentiel
 ]
 
+{ #category : 'private' }
+EbiosRMPageSocle >> appliquee: uneExigence [
+	"true, false or « sans objet »: the column « Appliquée » of the exports and imports."
+
+	^ uneExigence sansObjet ifTrue: [ 'sans objet' ] ifFalse: [ uneExigence respectee ]
+]
+
+{ #category : 'actions' }
+EbiosRMPageSocle >> basculerSansObjet [
+	"The selected requirements do not apply; when none of them applied already, they apply again. One action."
+
+	| choisies valeur |
+	choisies := self exigencesChoisies ifEmpty: [ ^ self ].
+	valeur := (choisies allSatisfy: [ :e | e sansObjet ]) not.
+	self
+		executer: (valeur ifTrue: [ 'Mettre sans objet' ] ifFalse: [ 'Rendre applicable' ])
+		pendant: [ choisies do: [ :e | e sansObjet: valeur ] ]
+]
+
+{ #category : 'accessing' }
+EbiosRMPageSocle >> exigencesChoisies [
+
+	^ tableau selectedItems select: [ :x | x isKindOf: EbiosRMExigence ]
+]
+
+{ #category : 'private' }
+EbiosRMPageSocle >> regleAppliquee [
+
+	^ EbiosRMRegleSaisie ouiNonOu: 'sans objet'
+]
+
+{ #category : 'accessing' }
+EbiosRMPageSocle >> sansObjetBouton [
+
+	^ sansObjet
+]
+
 { #category : 'actions' }
 EbiosRMPageSocle >> basculerReplie: unReferentiel [
 	"Show or hide the requirements of unReferentiel (EXI_M1_19). Not an action of the study."
@@ -115,7 +158,7 @@ EbiosRMPageSocle >> cocher: uneLigne [
 
 	(uneLigne isKindOf: EbiosRMReferentiel)
 		ifTrue: [ uneLigne exigences ifNotEmpty: [ uneLigne cocherTout ] ]
-		ifFalse: [ uneLigne basculer ]
+		ifFalse: [ uneLigne sansObjet ifFalse: [ uneLigne basculer ] ]
 ]
 
 { #category : 'private' }
@@ -138,7 +181,7 @@ EbiosRMPageSocle >> colonne: unTitre texte: unBloc largeur: uneLargeur si: unTes
 EbiosRMPageSocle >> connectPresenters [
 
 	self etude journal whenModifieeDo: [ :annonce | self rafraichir ] for: self.
-	tableau whenSelectionChangedDo: [ self rafraichirBoutons ].
+	tableau whenSelectionChangedDo: [ self rafraichirBoutons; rafraichirDetail ].
 	tableau whenSupprimerDo: [ :desLignes | self retirer: desLignes ].
 	nonRespectees whenChangedDo: [ self rafraichir ].
 	self rafraichir
@@ -148,7 +191,7 @@ EbiosRMPageSocle >> connectPresenters [
 EbiosRMPageSocle >> contenusExport [
 	"The table of the guide (p. 28-29), one row per gap, then the requirements (EXI_M1_23); with the filter on, only those not met."
 
-	| guide detail exigences |
+	| guide annexe exigences sources textes |
 	guide := EbiosRMContenuTableau
 		         titre: 'Socle de sécurité'
 		         entetes: #( 'Type de référentiel' 'Nom du référentiel' 'État d''application' 'Écarts' 'Justification des écarts' )
@@ -161,13 +204,17 @@ EbiosRMPageSocle >> contenusExport [
 		             nonRespectees state
 			             ifTrue: [ r nonRespectees ]
 			             ifFalse: [ r exigences ] ].
-	detail := EbiosRMContenuTableau
+	sources := self etude referentiels reject: [ :r | r detail isEmpty ].
+	sources ifNotEmpty: [ guide remarque: 'Sources : ' , (' ' join: (sources collect: [ :r | r reference , ' – ' , r detail ])) ].
+	"The texts are long: only for the requirements that have one."
+	textes := exigences anySatisfy: [ :e | e detail notEmpty ].
+	annexe := EbiosRMContenuTableau
 		          titre: 'Exigences des référentiels'
-		          entetes: #( 'Référentiel' 'Exigence' 'Appliquée' 'Commentaire ou justification' )
+		          entetes: #( 'Référentiel' 'Exigence' 'Appliquée' 'Commentaire ou justification' ) , (textes ifTrue: [ #( 'Texte' ) ] ifFalse: [ #(  ) ])
 		          lignes: (exigences collect: [ :e |
-				           { e referentiel libelle. e libelle. (e respectee ifTrue: [ 'oui' ] ifFalse: [ 'non' ]). e justification } ]).
-	nonRespectees state ifTrue: [ detail note: 'Exigences non respectées seulement – ' , (self class nombre: exigences size de: 'exigence') ].
-	^ { guide. detail enAnnexe }
+				           { e referentiel libelle. e libelle. (self regleAppliquee texteDe: (self appliquee: e)). e justification } , (textes ifTrue: [ { e detail } ] ifFalse: [ #(  ) ]) ]).
+	nonRespectees state ifTrue: [ annexe note: 'Exigences non respectées seulement – ' , (self class nombre: exigences size de: 'exigence') ].
+	^ { guide. annexe enAnnexe }
 ]
 
 { #category : 'layout' }
@@ -182,7 +229,7 @@ EbiosRMPageSocle >> defaultLayout [
 		add: ajouterReferentiel width: 170;
 		add: ajouterExigence width: 160;
 		add: retirer width: 90;
-		add: resume.
+		add: fourni width: 170.
 	affichage := SpBoxLayout newLeftToRight
 		             spacing: 8;
 		             vAlignCenter;
@@ -190,15 +237,74 @@ EbiosRMPageSocle >> defaultLayout [
 	affichage
 		add: deplier width: 100;
 		add: replier width: 100;
+		add: sansObjet width: 110;
 		add: nonRespectees.
 	^ SpBoxLayout newTopToBottom
 		  spacing: 8;
 		  borderWidth: 3;
-		  add: (self newLabel label: self titre; displayBold: [ :x | true ]; yourself) expand: false;
+		  add: (SpBoxLayout newLeftToRight
+				   spacing: 16;
+				   add: (self newLabel label: self titre; displayBold: [ :x | true ]; yourself) expand: false;
+				   add: resume;
+				   yourself)
+		  expand: false;
 		  add: boutons expand: false;
 		  add: affichage expand: false;
 		  add: tableau;
+		  add: detail height: 96;
 		  yourself
+]
+
+{ #category : 'actions' }
+EbiosRMPageSocle >> ajouterReferentielFourni [
+	"Ask which one, and answer the window."
+
+	^ (EbiosRMDemandeReferentielFourni on: self etude)
+		  whenChoisiDo: [ :choix | self ajouterReferentielFourni: choix ];
+		  ouvrir
+]
+
+{ #category : 'actions' }
+EbiosRMPageSocle >> ajouterReferentielFourni: unReferentielFourni [
+
+	| referentiel |
+	nonRespectees state: false.
+	referentiel := unReferentielFourni ajouterA: self etude.
+	self rafraichir.
+	tableau selectItems: { referentiel }.
+	"It is the last one: it comes on the screen with its first requirements, and the arrows go on from it."
+	tableau montrer: (referentiel exigences at: 4).
+	tableau montrer: referentiel.
+	tableau rendreLaMain.
+	^ referentiel
+]
+
+{ #category : 'accessing' }
+EbiosRMPageSocle >> detail [
+
+	^ detail
+]
+
+{ #category : 'accessing' }
+EbiosRMPageSocle >> fourniBouton [
+
+	^ fourni
+]
+
+{ #category : 'actions' }
+EbiosRMPageSocle >> rafraichirDetail [
+	"The source of the baseline, or the text of the requirement; how to have one, when nothing is chosen."
+
+	| choisis texte |
+	choisis := tableau selectedItems.
+	texte := choisis size = 1
+		         ifTrue: [
+			         choisis first detail ifEmpty: [
+				         (choisis first isKindOf: EbiosRMReferentiel)
+					         ifTrue: [ 'Ce référentiel ne donne pas sa source.' ]
+					         ifFalse: [ 'Cette exigence n''a pas de texte détaillé.' ] ] ]
+		         ifFalse: [ 'Choisissez une ligne pour lire le texte de l''exigence, ou la source du référentiel.' ].
+	detail text asString = texte ifFalse: [ detail text: texte ]
 ]
 
 { #category : 'accessing' }
@@ -219,10 +325,11 @@ EbiosRMPageSocle >> editer: uneLigne titre: unTitre [
 { #category : 'initialization' }
 EbiosRMPageSocle >> initializePresenters [
 
-	| estReferentiel estExigence |
+	| estReferentiel estExigence gris |
 	replies := IdentitySet new.
 	estReferentiel := [ :x | x isKindOf: EbiosRMReferentiel ].
 	estExigence := [ :x | x isKindOf: EbiosRMExigence ].
+	gris := [ :x | ((estExigence value: x) and: [ x sansObjet ]) ifTrue: [ Color gray ] ifFalse: [ nil ] ].
 	tableau := self instantiate: EbiosRMTableau.
 	tableau beMultipleSelection.
 	tableau
@@ -243,7 +350,7 @@ EbiosRMPageSocle >> initializePresenters [
 		addColumn: (self
 				 colonne: 'Type'
 				 texte: [ :x | (estReferentiel value: x) ifTrue: [ x type ] ifFalse: [ '' ] ]
-				 largeur: nil
+				 largeur: 150
 				 si: estReferentiel
 				 regle: (EbiosRMRegleSaisie texteParmi: EbiosRMReferentiel types)
 				 action: 'Changer le type du référentiel'
@@ -257,10 +364,11 @@ EbiosRMPageSocle >> initializePresenters [
 				  action: 'Renommer'
 				  faire: [ :x :texte | x libelle: texte ])
 				 displayBold: estReferentiel;
+				 displayColor: gris;
 				 yourself);
 		addColumn: ((self
 				  colonne: 'État d''application'
-				  texte: [ :x | (estReferentiel value: x) ifTrue: [ x etat ifNil: [ '' ] ] ifFalse: [ '' ] ]
+				  texte: [ :x | (estReferentiel value: x) ifTrue: [ x etat ifNil: [ '' ] ] ifFalse: [ x sansObjet ifTrue: [ 'Sans objet' ] ifFalse: [ '' ] ] ]
 				  largeur: 150
 				  si: estReferentiel
 				  regle: (EbiosRMRegleSaisie parmi: EbiosRMReferentiel etats)
@@ -268,20 +376,28 @@ EbiosRMPageSocle >> initializePresenters [
 				  faire: [ :r :etat | r etatForce: (etat = r etatCalcule ifTrue: [ nil ] ifFalse: [ etat ]) ])
 				 indication: 'Choisir un état';
 				 displayBackgroundColor: [ :x | (estReferentiel value: x) ifTrue: [ EbiosRMReferentiel couleurDe: x etat ] ifFalse: [ nil ] ];
-				 displayColor: [ :x | ((estReferentiel value: x) and: [ x etat notNil ]) ifTrue: [ Color black ] ifFalse: [ nil ] ];
+				 displayColor: [ :x | (estReferentiel value: x) ifTrue: [ x etat ifNotNil: [ Color black ] ] ifFalse: [ gris value: x ] ];
 				 displayBold: [ :x | (estReferentiel value: x) and: [ x estForce ] ];
 				 yourself);
-		addColumn: (self
-				 colonne: 'Commentaire ou justification'
-				 texte: [ :x | x justification ]
-				 largeur: nil
-				 si: [ :x | true ]
-				 regle: EbiosRMRegleSaisie texte
-				 action: 'Justifier'
-				 faire: [ :x :texte | x justification: texte ]).
+		addColumn: ((self
+				  colonne: 'Commentaire ou justification'
+				  texte: [ :x | x justification ]
+				  largeur: nil
+				  si: [ :x | true ]
+				  regle: EbiosRMRegleSaisie texte
+				  action: 'Justifier'
+				  faire: [ :x :texte | x justification: texte ])
+				 indicationPar: [ :x | ((estExigence value: x) and: [ x sansObjet ]) ifTrue: [ 'Motif à donner' ] ifFalse: [ nil ] ];
+				 displayColor: gris;
+				 yourself).
 	tableau columns do: [ :each | each sansTri ].
 	nonRespectees := self newCheckBox label: 'Écarts seulement'; help: 'Seulement les exigences non respectées, et leurs référentiels'; yourself.
 	resume := self newLabel.
+	sansObjet := self newButton
+		             label: 'Sans objet';
+		             help: 'Les exigences choisies ne s''appliquent pas à l''objet de l''étude, ou s''y appliquent de nouveau. Dites pourquoi dans le commentaire.';
+		             action: [ self basculerSansObjet ];
+		             yourself.
 	ajouterReferentiel := self newButton
 		                      label: 'Ajouter un référentiel';
 		                      action: [ self ajouterReferentiel ];
@@ -294,6 +410,15 @@ EbiosRMPageSocle >> initializePresenters [
 		           label: 'Retirer…';
 		           action: [ self retirer: tableau selectedItems ];
 		           yourself.
+	fourni := self newButton
+		          label: 'Référentiel fourni…';
+		          help: 'Guide d''hygiène de l''ANSSI, ou annexe I du règlement européen sur la cyberrésilience (CRA)';
+		          action: [ self ajouterReferentielFourni ];
+		          yourself.
+	detail := self newText
+		          beNotEditable;
+		          yourself.
+	EbiosRMMenuChamp installerSur: detail.
 	deplier := self newButton
 		           label: 'Tout déplier';
 		           action: [ self toutDeplier ];
@@ -307,10 +432,10 @@ EbiosRMPageSocle >> initializePresenters [
 { #category : 'private' }
 EbiosRMPageSocle >> iconeCaseDe: uneLigne [
 
-	(uneLigne isKindOf: EbiosRMExigence) ifTrue: [ ^ self class iconeCase: uneLigne respectee ].
-	uneLigne exigences ifEmpty: [ ^ nil ].
+	(uneLigne isKindOf: EbiosRMExigence) ifTrue: [ ^ uneLigne sansObjet ifTrue: [ nil ] ifFalse: [ self class iconeCase: uneLigne respectee ] ].
+	uneLigne applicables ifEmpty: [ ^ nil ].
 	uneLigne toutRespecte ifTrue: [ ^ self class iconeCase: true ].
-	uneLigne nonRespectees size = uneLigne exigences size ifTrue: [ ^ self class iconeCase: false ].
+	uneLigne nonRespectees size = uneLigne applicables size ifTrue: [ ^ self class iconeCase: false ].
 	^ self class iconeCase: #partiel
 ]
 
@@ -337,12 +462,19 @@ EbiosRMPageSocle >> modeleImport [
 	referentiel := self referentielSelectionne ifNil: [ ^ nil ].
 	modele := EbiosRMModeleImport titre: 'Importer des exigences dans le référentiel « ' , referentiel libelle , ' »' racine: self etude.
 	modele colonne: (EbiosRMColonneImport nom: 'Exigence' regle: EbiosRMRegleSaisie texte obligatoire lire: [ :e | e libelle ] ecrire: [ :e :v | e libelle: v ]).
-	modele colonne: (EbiosRMColonneImport nom: 'Appliquée' regle: EbiosRMRegleSaisie ouiNon lire: [ :e | e respectee ] ecrire: [ :e :v | e respectee: v ]).
+	modele colonne: (EbiosRMColonneImport
+			 nom: 'Appliquée'
+			 regle: self regleAppliquee
+			 lire: [ :e | self appliquee: e ]
+			 ecrire: [ :e :v |
+				 e sansObjet: v isString.
+				 v isString ifFalse: [ e respectee: v ] ]).
 	modele colonne: (EbiosRMColonneImport
 			 nom: 'Commentaire ou justification'
 			 regle: EbiosRMRegleSaisie texte
 			 lire: [ :e | e justification ]
 			 ecrire: [ :e :v | e justification: v ]).
+	modele colonne: (EbiosRMColonneImport nom: 'Texte' regle: EbiosRMRegleSaisie texte lire: [ :e | e detail ] ecrire: [ :e :v | e detail: v ]).
 	modele cle: 'Exigence'.
 	modele ignorer: #( 'Référentiel' ).
 	modele
@@ -361,22 +493,26 @@ EbiosRMPageSocle >> nonRespectees [
 { #category : 'actions' }
 EbiosRMPageSocle >> rafraichir [
 
-	| choisis referentiels exigences |
+	| choisis referentiels exigences exclues |
 	choisis := tableau selectedItems.
 	tableau items: self lignes.
 	choisis := choisis select: [ :each | tableau items identityIncludes: each ].
 	choisis ifNotEmpty: [ tableau selectItems: choisis ].
 	referentiels := self etude referentiels.
 	exigences := referentiels flatCollect: [ :r | r exigences ].
-	resume label: (self class nombre: exigences size de: 'exigence') , ' · ' , (self class nombre: (exigences reject: [ :e | e respectee ]) size de: 'écart').
+	exclues := exigences count: [ :e | e sansObjet ].
+	resume label: (self class nombre: exigences size de: 'exigence') , ' · ' , (self class nombre: (exigences count: [ :e | e estEcart ]) de: 'écart')
+		, (exclues = 0 ifTrue: [ '' ] ifFalse: [ ' · ' , exclues printString , ' sans objet' ]).
 	resume help: (self class nombre: referentiels size de: 'référentiel').
-	self rafraichirBoutons
+	self rafraichirBoutons; rafraichirDetail
 ]
 
 { #category : 'actions' }
 EbiosRMPageSocle >> rafraichirBoutons [
 
 	retirer enabled: tableau selectedItems notEmpty.
+	sansObjet enabled: self exigencesChoisies notEmpty.
+	fourni enabled: (EbiosRMReferentielFourni tous allSatisfy: [ :f | f estDans: self etude ]) not.
 	ajouterExigence enabled: self referentielSelectionne notNil
 ]
 

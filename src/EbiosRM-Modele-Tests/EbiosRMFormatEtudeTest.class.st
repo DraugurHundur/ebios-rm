@@ -25,7 +25,7 @@ EbiosRMFormatEtudeTest >> testSignatureDuFormat [
 	"Fails when the model changes: see the comment of EbiosRMFormatEtude."
 
 	self assert: EbiosRMFormatEtude new signature equals: {
-			 ('ActionElementaire' -> #( #reference #libelle #categorie #phase #description )).
+			 ('ActionElementaire' -> #( #reference #libelle #categorie #phase #description #techniques )).
 			 ('ActionScenario' -> #( #libelle #actionElementaire #phase #bienSupport #predecesseurs #operateur #description #probabilite #difficulte )).
 			 ('BienSupport' -> #( #reference #libelle #description #proprietaire #valeursMetier )).
 			 ('CaseStrategie' -> #( #gravite #vraisemblance #strategie )).
@@ -39,13 +39,14 @@ EbiosRMFormatEtudeTest >> testSignatureDuFormat [
 			 ('Croisement' -> #( #probabilite #difficulte #vraisemblance )).
 			 ('Echelle' -> #( #code #nom #prefixe #niveaux )).
 			 ('ElementCotation' -> #( #libelle #description #theme #categories )).
+			 ('EtapePlan' -> #( #mois #intitule #positions )).
 			 ('EtapePlanning' -> #( #intitule #date #atelier #commentaire )).
 			 ('Etude' -> #( #nom #mention #versionMajeure #versionMineure #misesAJour #releve #echelles #objectifs #cycleStrategique #cycleOperationnel
 			    #contraintes #participants #planning #missions #valeursMetier #biensSupports #evenementsRedoutes #referentiels
-			    #categoriesSources #categoriesObjectifs #sourcesRisque #couples #categoriesPartiesPrenantes #partiesPrenantes #criteresDangerosite #seuilsDangerosite #scenariosStrategiques #mesuresEcosysteme #phasesAttaque #categoriesActions #actionsElementaires #scenariosOperationnels #methodeVraisemblance #grillesCotation #elementsCotation #algorithmeVraisemblance #croisements #risques #casesStrategie #mesures #cadreSuivi #decoupageRisques #propositions )).
-			 ('EvenementRedoute' -> #( #reference #libelle #valeurMetier #impacts #gravite #justification )).
+			    #categoriesSources #categoriesObjectifs #sourcesRisque #couples #categoriesPartiesPrenantes #partiesPrenantes #criteresDangerosite #seuilsDangerosite #scenariosStrategiques #mesuresEcosysteme #phasesAttaque #categoriesActions #actionsElementaires #scenariosOperationnels #methodeVraisemblance #grillesCotation #elementsCotation #algorithmeVraisemblance #croisements #risques #casesStrategie #mesures #cadreSuivi #decoupageRisques #propositions #debutPlan #etapesPlan )).
+			 ('EvenementRedoute' -> #( #reference #libelle #valeurMetier #impacts #gravite #justification #nonRetenu #motifNonRetenu )).
 			 ('EvenementStrategique' -> #( #reference #libelle #partiePrenante #evenementRedoute )).
-			 ('Exigence' -> #( #referentiel #libelle #respectee #justification )).
+			 ('Exigence' -> #( #referentiel #libelle #respectee #justification #detail #sansObjet )).
 			 ('GrilleCotation' -> #( #code #nom #prefixe #niveaux )).
 			 ('Mesure' -> #( #reference #libelle #categorie #risques #elements #responsable #freins #cout #charge #echeance #priorite #statut #avancement #commentaires #mesureEcosysteme )).
 			 ('MesureEcosysteme' -> #( #reference #libelle #partiePrenante #chemins #description )).
@@ -57,8 +58,9 @@ EbiosRMFormatEtudeTest >> testSignatureDuFormat [
 			 ('PartiePrenante' -> #( #reference #libelle #categorie #description #dependance #penetration #maturite #confiance #justification #dangerositeForcee #critique #dependanceCible
 			    #penetrationCible #maturiteCible #confianceCible )).
 			 ('PhaseAttaque' -> #( #libelle #description )).
+			 ('PositionRisque' -> #( #risque #gravite #vraisemblance )).
 			 ('Proposition' -> #( #element #activite )).
-			 ('Referentiel' -> #( #reference #libelle #type #exigences #etatForce #justification )).
+			 ('Referentiel' -> #( #reference #libelle #type #exigences #etatForce #justification #detail )).
 			 ('Risque' -> #( #reference #libelle #description #scenario #chemin #evenement #graviteDirecte #vraisemblanceDirecte #strategieForcee #strategieJustification #graviteReevaluee #vraisemblanceReevaluee #justificationResiduelle #libelleResiduel #descriptionResiduelle #vulnerabilitesResiduelles #facteursAggravants
 			    #suiviResiduel )).
 			 ('ScenarioOperationnel' -> #( #reference #libelle #scenarioStrategique #chemin #description #actions #modes #versObjectif #libelleObjectif #vraisemblanceDirecte #vraisemblanceForcee #vraisemblanceJustification )).

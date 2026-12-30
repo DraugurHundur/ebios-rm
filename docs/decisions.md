@@ -761,3 +761,68 @@ Trouvé par la recette de l'atelier 1, saisie au clavier dans le paquet (`outils
 
 - **Une valeur forcée montre toujours ce que donne le calcul** : ce texte a sa propre ligne, sous la valeur, en 3b et en 4b. À côté, il était coupé à la taille de fenêtre par défaut.
 - **Le tableau des versions passe à la ligne**, comme les autres tableaux.
+
+## T91 – Événements redoutés non retenus (J74, 30/12/2026)
+
+- **Case « Retenu » et motif, en 1c.** L'événement écarté reste dans la liste, en gris, dans le rapport et dans l'export. Sans motif, il est signalé, jamais bloqué.
+- **Il ne compte plus ensuite** : ni dans la gravité d'un couple, d'un scénario ou d'un risque, ni dans le rapprochement (2c), la couverture (5a) et les demandes au robot des ateliers 2 et 3.
+- **Ses liens sont gardés**, pour qu'un essai ne détruise rien : le retenir de nouveau rend tout. En attendant, 1c, 3b et 5a disent où il sert encore.
+- **Une valeur métier dont tous les événements sont écartés n'est pas un angle mort** en 5a : l'étude dit pourquoi.
+- **Le retenir de nouveau efface son motif**, qui ne voudrait plus rien dire.
+- **Schéma 3 du format**, figé seulement à la livraison de la 1.2 : J75 à J77 pourront le compléter.
+- **Ctrl+Z, Ctrl+Y et Ctrl+S marchent aussi depuis les textes de contrôle** : l'éditeur de Pharo les gardait, après un clic dans le texte, ou souris dessus quand rien n'avait le clavier. Trouvé par la recette du robot.
+
+## T92 – Référentiels fournis (J75, 30/12/2026)
+
+- **Deux référentiels, ajoutés à la demande en 1d**, en une seule action annulable : les 42 règles du guide d'hygiène de l'ANSSI et les 22 exigences de l'annexe I du CRA. Un même référentiel n'est proposé qu'une fois par étude.
+- **Guide d'hygiène : une exigence par règle**, sans séparer les niveaux « standard » et « renforcé ». Seuls les titres sont repris, avec le chapitre et la page.
+- **CRA : titre court de notre rédaction, texte officiel complet à côté.** Le texte entier dans le tableau donnait des lignes illisibles, et un résumé seul aurait perdu des conditions.
+- **Nouveau champ `detail`** (schéma 3) : source d'un référentiel, texte d'une exigence. Affiché sous le tableau, exporté, et importable par la colonne « Texte », pour les autres référentiels.
+- **Pas d'état « sans objet »** : une exigence qui ne s'applique pas se retire, ou se commente. *Changé en T96.*
+
+## T93 – Techniques MITRE ATT&CK (J76, 30/12/2026)
+
+- **L'étude garde les numéros seulement** (`T1566.001`) ; l'application affiche le nom. Un numéro absent de sa version est gardé et signalé.
+- **Catalogue fourni** : ATT&CK Enterprise 20.2, 706 techniques, sans les descriptions. Noms en anglais, sans traduction maison. Les matrices « mobiles » et « systèmes industriels » n'y sont pas ; leurs numéros peuvent être saisis.
+- **Phase et tactique** : ATT&CK ne connaît pas les phases du guide. La correspondance est la nôtre : Connaître (Reconnaissance, Resource Development), Rentrer (Initial Access), Exploiter (Collection, Exfiltration, Impact), Trouver (le reste). « Execution » sert aussi à Rentrer, « Command and Control » aussi à Exploiter.
+- **Base fournie** : 24 de ses 26 actions ont leurs techniques. Corruption et vol d'équipement n'en ont pas.
+- **« Compléter la base » remplit les techniques jamais choisies**, sans toucher à celles que l'utilisateur a changées ou vidées.
+- **Pas demandées aux robots** : ils inventent volontiers des numéros.
+- **Sélecteur du Club EBIOS écarté** (J61) : il date d'une version d'ATT&CK de 2021 ; la recherche et les filtres rendent ce service.
+- **Case et texte sur la même ligne** dans tous les tableaux : dessous, le texte était coupé sur une ligne courte.
+
+## T94 – Risques à chaque étape du plan (J77, 30/12/2026)
+
+- **Une étape est un nombre de mois depuis T0**, comme dans le guide (p. 79 : « T0+3 mois, T0+6 mois »). La date de T0 est facultative ; elle date les étapes et fait compter les mesures dont l'échéance est une date.
+- **Niveaux donnés par l'analyste**, comme le risque résiduel (T59). L'outil montre les mesures échues, il n'en déduit rien.
+- **Un niveau non donné suit l'étape précédente** ; la première suit le risque initial. Changer une étape change donc les suivantes qui ne disent rien.
+- **Le risque résiduel n'est pas une étape** : il reste donné à part, en fin de plan. Le contrôle signale une dernière étape déjà plus basse, ou pas encore au niveau résiduel quand toutes les mesures sont échues.
+- **Mesure échue** : terminée, ou d'échéance atteinte. Sans échéance, elle n'entre dans aucune étape ; le contrôle la cite.
+- **Aucun niveau « forcé »** aux étapes : le contrôle suffit, la justification reste celle du risque résiduel.
+- **Sans étape, rien ne change** : ni carte, ni tableau de plus dans les exports.
+- **Import** : par le fichier JSON de plusieurs tableaux, pas depuis un tableau CSV, dont le nombre de colonnes changerait avec les étapes.
+
+## T95 – Version 1.2.0 (J78, 30/12/2026)
+
+- **Une recette pour les nouveautés** (`outils/recette-complements.sh`) : événement écarté, référentiel fourni, technique, étape du plan, rapport, dans la même étude. Leurs effets se croisent : c'est ce qui a montré les défauts ci-dessous.
+- **Risques absents de la carte d'une étape** : le contrôle les cite, comme pour le risque résiduel.
+- **Une source n'est pas un filtre** : la mention de MITRE et la source des référentiels suivaient « Filtre : » dans les exports. Elles sont maintenant à part, « Remarque » dans un CSV.
+- **Étapes du plan avant la synthèse** dans l'export de 5c : entre deux tableaux en paysage, elles prenaient une page presque vide.
+- **Schéma 3 figé** à la publication de la 1.2.0 (J58) : tout nouvel attribut demandera un schéma 4.
+
+## T96 – Fin de la phase 11 : exigence « sans objet » (30/12/2026)
+
+- **Décisions de l'utilisateur** : ajouter « sans objet » avant de publier la 1.2 (revient sur T92) ; essai W6 avant la publication ; fusionner J74 à J78 et envoyer `main` sur le dépôt privé. Les relectures du CRA et d'ATT&CK se feront avec W6.
+- **Un bouton « Sans objet »**, qui agit sur les exigences choisies et défait de même, plutôt qu'un troisième état de la case : la barre d'espace continue de cocher et de décocher.
+- **Ni respectée, ni écart** : elle ne compte pas dans l'état du référentiel, les écarts, les indicateurs de 5d, ni la demande au robot. Un référentiel dont tout est sans objet n'a pas d'état.
+- **Motif demandé, pas imposé** : la colonne « Commentaire ou justification » affiche « Motif à donner ».
+- **CSV** : « Appliquée » accepte « sans objet », en plus de oui et non. Format : attribut `sansObjet` de `Exigence`, schéma 3.
+
+## T97 – Corrections après l'essai W6 (30/12/2026)
+
+- **Page 5c : ce qu'on remplit ici a un fond jaune pâle**, dans les trois onglets, avec une ligne qui le dit au-dessus. L'utilisateur ne distinguait plus la saisie de ce qui vient d'autres pages. La liste des étapes ne teinte que l'intitulé : sinon, on ne voyait plus l'étape choisie.
+- **Fiche d'un risque résiduel en deux parties**, « À remplir ici » et « Repris de l'étude », avec la page d'origine. La fiche exportée garde l'ordre du guide.
+- **Une bulle sur chaque titre de colonne** donne le titre entier, coupé quand la colonne est étroite, et parfois une explication. Un titre sur deux lignes aurait décalé toutes les pages.
+- **Annexes du rapport** : un tableau de cinq colonnes ou plus passe en paysage.
+- **Textes du CRA inchangés** : les deux fautes relevées sont dans le Journal officiel.
+- **Après W6b** : dans « Étapes », la ligne d'explication suit l'étape choisie et dit l'effet du geste (« ce sera son niveau à T0+3 mois »). Avant la première étape, elle ne parle pas de glisser.

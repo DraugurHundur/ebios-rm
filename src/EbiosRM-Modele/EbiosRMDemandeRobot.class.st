@@ -106,7 +106,7 @@ EbiosRMDemandeRobot class >> demande2aPour: uneEtude [
 		  tacheSi: #categoriesObjectifs texte: 'Donne à chaque objectif visé une catégorie de sa liste, recopiée telle quelle.';
 		  contenu: #missions titre: 'Missions' elements: uneEtude missions utilite: nil;
 		  contenu: #valeursMetier titre: 'Valeurs métier' elements: uneEtude valeursMetier utilite: 'les objectifs visés ne tiendront pas compte des valeurs métier de l''étude';
-		  contenu: #evenementsRedoutes titre: 'Événements redoutés' elements: uneEtude evenementsRedoutes utilite: nil;
+		  contenu: #evenementsRedoutes titre: 'Événements redoutés' elements: uneEtude evenementsRetenus utilite: nil;
 		  contenu: #categoriesSources titre: 'Catégories de sources de risque' elements: uneEtude categoriesSources utilite: 'les sources de risque n''auront pas de catégorie';
 		  contenu: #categoriesObjectifs titre: 'Catégories d''objectifs visés' elements: uneEtude categoriesObjectifs utilite: 'les objectifs visés n''auront pas de catégorie';
 		  contenu: #couples titre: 'Couples source de risque / objectif visé déjà dans l''étude, à ne pas répéter' elements: uneEtude couples utilite: nil;
@@ -385,7 +385,7 @@ EbiosRMDemandeRobot class >> demande3bPour: uneEtude [
 		  tache: 'Propose un scénario stratégique pour chaque couple source de risque / objectif visé. Chaque scénario a un à trois chemins d''attaque. Un chemin est une suite d''événements, dans l''ordre : d''abord, s''il y en a, des événements intermédiaires, chacun sur une partie prenante de l''écosystème par laquelle passe l''attaquant ; enfin un seul événement redouté. Un chemin peut aussi viser directement l''événement redouté. Reste au niveau stratégique : pas de détail technique. Le libellé et la description d''un scénario valent pour tous ses chemins, et ne parlent que de ce qu''ils montrent.';
 		  contenu: #valeursMetier titre: 'Valeurs métier' elements: uneEtude valeursMetier utilite: nil;
 		  contenu: #couples titre: 'Couples source de risque / objectif visé' elements: couples utilite: 'les scénarios ne seront pas rattachés aux couples de l''étude';
-		  contenu: #evenementsRedoutes titre: 'Événements redoutés' elements: uneEtude evenementsRedoutes utilite: 'les chemins n''atteindront aucun événement redouté de l''étude';
+		  contenu: #evenementsRedoutes titre: 'Événements redoutés' elements: uneEtude evenementsRetenus utilite: 'les chemins n''atteindront aucun événement redouté de l''étude';
 		  contenu: #partiesPrenantes
 			  titre: (critiques ifEmpty: [ 'Parties prenantes de l''écosystème' ] ifNotEmpty: [ 'Parties prenantes critiques de l''écosystème' ])
 			  elements: (critiques ifEmpty: [ uneEtude partiesPrenantes ])

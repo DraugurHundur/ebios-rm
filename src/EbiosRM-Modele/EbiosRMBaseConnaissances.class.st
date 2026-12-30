@@ -84,7 +84,7 @@ EbiosRMBaseConnaissances class >> texteFourni [
 "format": "base-ebios-rm",
 "version": 1,
 "nom": "Base fournie",
-"source": "Rédigée pour l''application. Reprend du guide EBIOS Risk Manager v1.5 de l''ANSSI (Licence Ouverte) les phases d''attaque, les critères de dangerosité et des exemples de catégories.",
+"source": "Rédigée pour l''application. Reprend du guide EBIOS Risk Manager v1.5 de l''ANSSI (Licence Ouverte) les phases d''attaque, les critères de dangerosité et des exemples de catégories. Numéros de techniques : MITRE ATT&CK®.",
 "categoriesSources": [
   {"libelle": "Organisme étatique", "description": "Service d''un État, ou groupe qui agit pour lui. Moyens importants, actions préparées et discrètes."},
   {"libelle": "Groupe criminel", "description": "Cherche un gain : rançon, fraude, revente de données."},
@@ -126,32 +126,32 @@ EbiosRMBaseConnaissances class >> texteFourni [
   {"libelle": "Progression dans le système", "description": "Gagner des droits, atteindre d''autres machines, rester en place.", "phase": "Trouver"},
   {"libelle": "Atteinte de l''objectif", "description": "Produire l''effet recherché sur les données ou l''activité.", "phase": "Exploiter"} ],
 "actions": [
-  {"libelle": "Recherche dans les sources ouvertes", "description": "Site de l''organisation, réseaux sociaux, offres d''emploi, marchés publics.", "categorie": "Renseignement sur la cible"},
-  {"libelle": "Approche de personnes sous une fausse identité", "description": "Faux client, faux candidat, faux journaliste.", "categorie": "Renseignement sur la cible"},
-  {"libelle": "Renseignement non public", "description": "Achat de données volées, enquête privée, interception.", "categorie": "Renseignement sur la cible"},
+  {"libelle": "Recherche dans les sources ouvertes", "description": "Site de l''organisation, réseaux sociaux, offres d''emploi, marchés publics.", "categorie": "Renseignement sur la cible", "techniques": ["T1593", "T1594", "T1591"]},
+  {"libelle": "Approche de personnes sous une fausse identité", "description": "Faux client, faux candidat, faux journaliste.", "categorie": "Renseignement sur la cible", "techniques": ["T1598", "T1585"]},
+  {"libelle": "Renseignement non public", "description": "Achat de données volées, enquête privée, interception.", "categorie": "Renseignement sur la cible", "techniques": ["T1597"]},
   {"libelle": "Corruption ou pression sur une personne", "description": "Salarié, prestataire ou visiteur régulier.", "categorie": "Complicité interne"},
-  {"libelle": "Message piégé (hameçonnage)", "description": "Pièce jointe ou lien, envoyé en nombre ou à une personne choisie.", "categorie": "Intrusion à distance"},
-  {"libelle": "Site piégé (point d''eau)", "description": "Site que les personnes visées consultent habituellement.", "categorie": "Intrusion à distance"},
-  {"libelle": "Exploitation d''un service exposé", "description": "Faille ou mot de passe faible sur un service accessible d''Internet.", "categorie": "Intrusion à distance"},
-  {"libelle": "Logiciel ou mise à jour piégé", "description": "Produit légitime modifié avant d''arriver chez la victime.", "categorie": "Intrusion à distance"},
-  {"libelle": "Accès d''un tiers détourné", "description": "Télémaintenance, liaison avec un partenaire.", "categorie": "Intrusion à distance"},
-  {"libelle": "Canal d''accès déjà en place", "description": "Accès oublié, ou laissé par une attaque précédente.", "categorie": "Intrusion à distance"},
-  {"libelle": "Support amovible piégé", "description": "Clé USB donnée, abandonnée ou branchée par un complice.", "categorie": "Intrusion sur place"},
-  {"libelle": "Branchement d''un matériel sur le réseau", "description": "Boîtier ou ordinateur inconnu, relié à une prise du réseau.", "categorie": "Intrusion sur place"},
-  {"libelle": "Accès par un réseau sans fil", "description": "Depuis l''intérieur ou les abords du site.", "categorie": "Intrusion sur place"},
+  {"libelle": "Message piégé (hameçonnage)", "description": "Pièce jointe ou lien, envoyé en nombre ou à une personne choisie.", "categorie": "Intrusion à distance", "techniques": ["T1566", "T1204"]},
+  {"libelle": "Site piégé (point d''eau)", "description": "Site que les personnes visées consultent habituellement.", "categorie": "Intrusion à distance", "techniques": ["T1189"]},
+  {"libelle": "Exploitation d''un service exposé", "description": "Faille ou mot de passe faible sur un service accessible d''Internet.", "categorie": "Intrusion à distance", "techniques": ["T1190", "T1133"]},
+  {"libelle": "Logiciel ou mise à jour piégé", "description": "Produit légitime modifié avant d''arriver chez la victime.", "categorie": "Intrusion à distance", "techniques": ["T1195"]},
+  {"libelle": "Accès d''un tiers détourné", "description": "Télémaintenance, liaison avec un partenaire.", "categorie": "Intrusion à distance", "techniques": ["T1199"]},
+  {"libelle": "Canal d''accès déjà en place", "description": "Accès oublié, ou laissé par une attaque précédente.", "categorie": "Intrusion à distance", "techniques": ["T1133", "T1078"]},
+  {"libelle": "Support amovible piégé", "description": "Clé USB donnée, abandonnée ou branchée par un complice.", "categorie": "Intrusion sur place", "techniques": ["T1091"]},
+  {"libelle": "Branchement d''un matériel sur le réseau", "description": "Boîtier ou ordinateur inconnu, relié à une prise du réseau.", "categorie": "Intrusion sur place", "techniques": ["T1200"]},
+  {"libelle": "Accès par un réseau sans fil", "description": "Depuis l''intérieur ou les abords du site.", "categorie": "Intrusion sur place", "techniques": ["T1669"]},
   {"libelle": "Vol d''un équipement", "description": "Ordinateur, téléphone, disque.", "categorie": "Intrusion sur place"},
-  {"libelle": "Repérage des réseaux et des serveurs", "description": "Machines, services et liaisons visibles depuis l''accès obtenu.", "categorie": "Exploration du système"},
-  {"libelle": "Recherche de mots de passe et de clés", "description": "Fichiers, mémoire des machines, documents.", "categorie": "Exploration du système"},
-  {"libelle": "Localisation des données visées", "description": "Partages, bases de données, messageries.", "categorie": "Exploration du système"},
-  {"libelle": "Exploitation d''une faille interne", "description": "Machine non corrigée ou mal configurée.", "categorie": "Progression dans le système"},
-  {"libelle": "Prise de droits d''administration", "description": "Compte privilégié volé ou abusé.", "categorie": "Progression dans le système"},
-  {"libelle": "Maintien d''un accès discret", "description": "Accès de secours, effacement des traces.", "categorie": "Progression dans le système"},
-  {"libelle": "Collecte et exfiltration de données", "description": "Vers l''extérieur, par le réseau ou un support.", "categorie": "Atteinte de l''objectif"},
-  {"libelle": "Chiffrement ou destruction de données", "description": "Avec ou sans demande de rançon.", "categorie": "Atteinte de l''objectif"},
-  {"libelle": "Modification de données ou d''une application", "description": "Pour fausser un résultat, une commande ou une décision.", "categorie": "Atteinte de l''objectif"},
-  {"libelle": "Interruption d''un service", "description": "Saturation, arrêt ou mise hors d''état.", "categorie": "Atteinte de l''objectif"},
-  {"libelle": "Détournement d''argent ou de biens", "description": "Faux ordre de paiement, livraison détournée.", "categorie": "Atteinte de l''objectif"},
-  {"libelle": "Publication au nom de la victime", "description": "Site modifié, compte pris en main.", "categorie": "Atteinte de l''objectif"} ],
+  {"libelle": "Repérage des réseaux et des serveurs", "description": "Machines, services et liaisons visibles depuis l''accès obtenu.", "categorie": "Exploration du système", "techniques": ["T1046", "T1018"]},
+  {"libelle": "Recherche de mots de passe et de clés", "description": "Fichiers, mémoire des machines, documents.", "categorie": "Exploration du système", "techniques": ["T1552", "T1003", "T1555"]},
+  {"libelle": "Localisation des données visées", "description": "Partages, bases de données, messageries.", "categorie": "Exploration du système", "techniques": ["T1083", "T1135"]},
+  {"libelle": "Exploitation d''une faille interne", "description": "Machine non corrigée ou mal configurée.", "categorie": "Progression dans le système", "techniques": ["T1210"]},
+  {"libelle": "Prise de droits d''administration", "description": "Compte privilégié volé ou abusé.", "categorie": "Progression dans le système", "techniques": ["T1068", "T1078"]},
+  {"libelle": "Maintien d''un accès discret", "description": "Accès de secours, effacement des traces.", "categorie": "Progression dans le système", "techniques": ["T1136", "T1547", "T1070"]},
+  {"libelle": "Collecte et exfiltration de données", "description": "Vers l''extérieur, par le réseau ou un support.", "categorie": "Atteinte de l''objectif", "techniques": ["T1005", "T1560", "T1041"]},
+  {"libelle": "Chiffrement ou destruction de données", "description": "Avec ou sans demande de rançon.", "categorie": "Atteinte de l''objectif", "techniques": ["T1486", "T1485"]},
+  {"libelle": "Modification de données ou d''une application", "description": "Pour fausser un résultat, une commande ou une décision.", "categorie": "Atteinte de l''objectif", "techniques": ["T1565"]},
+  {"libelle": "Interruption d''un service", "description": "Saturation, arrêt ou mise hors d''état.", "categorie": "Atteinte de l''objectif", "techniques": ["T1499", "T1498", "T1489"]},
+  {"libelle": "Détournement d''argent ou de biens", "description": "Faux ordre de paiement, livraison détournée.", "categorie": "Atteinte de l''objectif", "techniques": ["T1657"]},
+  {"libelle": "Publication au nom de la victime", "description": "Site modifié, compte pris en main.", "categorie": "Atteinte de l''objectif", "techniques": ["T1491"]} ],
 "grilles": [
   {"code": "probabilite", "nom": "Probabilité de succès", "prefixe": "Pr", "niveaux": [{"libelle": "Faible", "description": "L''action échoue le plus souvent."}, {"libelle": "Moyenne", "description": "L''action peut réussir comme échouer.", "seuil": 25}, {"libelle": "Élevée", "description": "L''action réussit le plus souvent.", "seuil": 50}, {"libelle": "Quasi certaine", "description": "L''action réussit presque toujours.", "seuil": 75}]},
   {"code": "difficulte", "nom": "Difficulté technique", "prefixe": "Diff", "niveaux": [{"libelle": "Faible", "description": "À la portée d''un amateur, avec des outils courants."}, {"libelle": "Moyenne", "description": "Demande du temps et de bonnes connaissances."}, {"libelle": "Élevée", "description": "Demande une équipe compétente et des moyens dédiés."}, {"libelle": "Très élevée", "description": "Demande une expertise rare ou des moyens exceptionnels."}]} ],
@@ -184,6 +184,7 @@ EbiosRMBaseConnaissances >> actionsDans: desCategories phases: desPhases [
 		  action := (EbiosRMActionElementaire libelle: (d at: 'libelle') categorie: (self trouver: (d at: 'categorie' ifAbsent: [ nil ]) parmi: desCategories))
 			            description: (self texte: 'description' de: d);
 			            yourself.
+		  (d at: 'techniques' ifAbsent: [ nil ]) ifNotNil: [ :t | action techniques: t asArray ].
 		  (self trouver: (d at: 'phase' ifAbsent: [ nil ]) parmi: desPhases) ifNotNil: [ :p | action phase: p ].
 		  action ]
 ]
@@ -327,6 +328,11 @@ EbiosRMBaseConnaissances >> problemeDeSection: unNom textes: desTextes [
 			| categories |
 			categories := e at: 'categories' ifAbsent: [ #(  ) ].
 			((categories isArray or: [ categories isKindOf: OrderedCollection ]) and: [ categories allSatisfy: [ :c | c isString ] ]) ifFalse: [ ^ debut , '« categories » est une liste de noms' ] ].
+		(unNom = 'actions' and: [ (e at: 'techniques' ifAbsent: [ nil ]) notNil ]) ifTrue: [
+			| techniques |
+			techniques := e at: 'techniques'.
+			((techniques isArray or: [ techniques isKindOf: OrderedCollection ]) and: [ techniques allSatisfy: [ :n | n isString and: [ EbiosRMAttack estNumero: n ] ] ]) ifFalse: [
+				^ debut , '« techniques » est une liste de numéros ATT&CK, comme T1566' ] ].
 		(unNom = 'categoriesPartiesPrenantes' and: [ (e at: 'nature' ifAbsent: [ nil ]) notNil ]) ifTrue: [
 			(EbiosRMCategoriePartiePrenante natures includes: (e at: 'nature')) ifFalse: [ ^ debut , '« nature » : Externe ou Interne' ] ].
 		(unNom = 'categoriesPartiesPrenantes' and: [ (e at: 'code' ifAbsent: [ nil ]) notNil and: [ (e at: 'code') size > 3 ] ]) ifTrue: [ ^ debut , '« code » : trois lettres au plus' ] ].
@@ -392,7 +398,8 @@ EbiosRMBaseConnaissances class >> deEtude: uneEtude nom: unNom [
 		at: 'phases' put: (nommes value: uneEtude phasesAttaque value: [ :e | #(  ) ]);
 		at: 'categoriesActions' put: (nommes value: uneEtude categoriesActions value: [ :e | { 'phase' -> (e phase ifNotNil: [ :p | p libelle ]) } ]);
 		at: 'actions' put: (nommes value: uneEtude actionsElementaires value: [ :e |
-				 { ('categorie' -> (e categorie ifNotNil: [ :c | c libelle ])). ('phase' -> (e phasePropre ifNotNil: [ :p | p libelle ])) } ]);
+				 { ('categorie' -> (e categorie ifNotNil: [ :c | c libelle ])). ('phase' -> (e phasePropre ifNotNil: [ :p | p libelle ])).
+				   ('techniques' -> (e techniques ifEmpty: [ nil ])) } ]);
 		at: 'grilles' put: (self echelles: uneEtude grillesCotation objet: objet);
 		at: 'elementsCotation' put: (nommes value: uneEtude elementsCotation value: [ :e |
 				 { ('theme' -> e theme). ('categories' -> (e categories collect: [ :c | c libelle ] as: Array)) } ]).

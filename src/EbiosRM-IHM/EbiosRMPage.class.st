@@ -168,6 +168,29 @@ EbiosRMPage >> newDropList [
 	^ liste
 ]
 
+{ #category : 'widgets' }
+EbiosRMPage >> newText [
+	"The texts of a page only show a check. Their editor kept Ctrl+Z and Ctrl+S: nothing happened after a click there, or with the mouse above when nothing has the keyboard (J74). They go to the window."
+
+	| texte |
+	texte := super newText.
+	EbiosRMAnnulation brancher: self sur: texte.
+	^ texte
+]
+
+{ #category : 'testing' }
+EbiosRMPage >> enSaisie [
+	"Asked by EbiosRMAnnulation for the read-only texts (#newText): nothing is being typed there."
+
+	^ false
+]
+
+{ #category : 'private' }
+EbiosRMPage >> retablirSaisie [
+
+	^ false
+]
+
 { #category : 'private' }
 EbiosRMPage >> texteDeNiveau: unNiveau [
 
@@ -312,8 +335,8 @@ EbiosRMPage >> direAjoutsDe: uneBase nombre: unNombre [
 		  afficher: (unNombre = 0
 				   ifTrue: [ 'Tout ce que contient « ' , uneBase nom , ' » est déjà dans l''étude : rien à ajouter.' ]
 				   ifFalse: [
-					   unNombre printString , (unNombre > 1 ifTrue: [ ' éléments ajoutés' ] ifFalse: [ ' élément ajouté' ]) , ' depuis « ' , uneBase nom
-					   , ' ». Ceux qui portaient déjà le même nom sont gardés tels quels.' ])
+					   unNombre printString , (unNombre > 1 ifTrue: [ ' éléments ajoutés ou complétés' ] ifFalse: [ ' élément ajouté ou complété' ]) , ' depuis « ' , uneBase nom
+					   , ' ». Ceux qui portaient déjà le même nom sont gardés ; une action sans techniques ATT&CK a pu recevoir celles de la base.' ])
 		  titre: 'Ajouter une base'
 ]
 

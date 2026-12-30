@@ -29,6 +29,19 @@ EbiosRMExportationTest >> setUp [
 ]
 
 { #category : 'tests' }
+EbiosRMExportationTest >> testAnnexesEnPaysage [
+	"A wide table of the annexes is printed in landscape; a narrow one is not (W6)."
+
+	#( 4 5 ) do: [ :n |
+		| annexe html |
+		annexe := EbiosRMContenuTableau titre: 'Base' entetes: ((1 to: n) collect: [ :i | i printString ]) lignes: { ((1 to: n) collect: [ :i | 'x' ]) }.
+		annexe enAnnexe.
+		html := EbiosRMExportHtml titre: 'Essai' mention: 'Public' version: '1.0'.
+		annexe ajouterA: html.
+		self assert: (html contenu includesSubstring: '<section class="paysage">') equals: n = 5 ]
+]
+
+{ #category : 'tests' }
 EbiosRMExportationTest >> testCsvAvecEntete [
 
 	| lignes |
@@ -36,7 +49,12 @@ EbiosRMExportationTest >> testCsvAvecEntete [
 	export ecrireCsv: tableau dans: dossier / 'gravite.csv'.
 	lignes := ((dossier / 'gravite.csv') binaryReadStream upToEnd allButFirst: 3) utf8Decoded lines.
 	self assert: (lignes first: 8) asArray equals: #( 'Mention de protection;DIFFUSION RESTREINTE' 'Étude;Biotech' 'Version;1.2' 'Date;16/12/2026' 'Tableau;Échelle de gravité' 'Filtre;recherche « G1 » – 1 sur 2 lignes' '' 'Niveau;Description' ).
-	self assert: (lignes at: 9) equals: 'G1;Aucun impact'
+	self assert: (lignes at: 9) equals: 'G1;Aucun impact'.
+	"A source or a mention is not a filter (J78)."
+	tableau note: nil; remarque: 'Source : guide'.
+	export ecrireCsv: tableau dans: dossier / 'gravite.csv'.
+	lignes := ((dossier / 'gravite.csv') binaryReadStream upToEnd allButFirst: 3) utf8Decoded lines.
+	self assert: (lignes at: 6) equals: 'Remarque;Source : guide'
 ]
 
 { #category : 'tests' }

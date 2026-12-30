@@ -1793,7 +1793,8 @@ EbiosRMFenetrePrincipaleTest >> testRisques [
 	self deny: page matrice dessin matrice montreStrategies.
 	page seuil choisirLibelle: 'G4 – Critique'.
 	self assert: (page matrice dessin matrice points collect: [ :p | p libelle ]) asArray equals: #( 'R4' 'R5' ).
-	self assert: page noteCarte text asString equals: 'Filtre : gravité G4 ou plus : 2 sur 5 risques.'.
+	self assert: page noteCarte text asString lines first equals: 'Filtre : gravité G4 ou plus : 2 sur 5 risques.'.
+	self assert: (page noteCarte text asString includesSubstring: 'Carte sans couleur').
 	export := principale exportation contenus.
 	self assert: export first lignes size equals: 2.
 	self assert: export first note equals: 'gravité G4 ou plus : 2 sur 5 risques'.
@@ -1804,6 +1805,7 @@ EbiosRMFenetrePrincipaleTest >> testRisques [
 	self assert: page matrice dessin matrice points size equals: 5.
 	page avecStrategies state: true.
 	self assert: page matrice dessin matrice montreStrategies.
+	self deny: (page noteCarte text asString includesSubstring: 'Carte sans couleur').
 	page choisir: etude risques third.
 	self assert: page listeCarte selectedItem identicalTo: etude risques third.
 	"A non-intentional risk."
@@ -2049,6 +2051,70 @@ EbiosRMFenetrePrincipaleTest >> testRisquesResiduels [
 ]
 
 { #category : 'tests' }
+EbiosRMFenetrePrincipaleTest >> testEtapesDuPlan [
+	"J77: the tab « Étapes » of page 5c: steps from the deadlines, a risk placed on the map or typed, the check, the export; without steps, nothing changes."
+
+	| page etude r1 colonne point avant export titres evolution |
+	principale adopter: (EbiosRMSession etude: EbiosRMExempleBiotech atelier5c format: EbiosRMFormatEtude new fichier: nil).
+	principale aller: '5c'.
+	page := principale page.
+	etude := principale session etude.
+	r1 := etude risques first.
+	colonne := [ :titre | page places columns detect: [ :c | c title = titre ] ].
+	point := [ page matriceEtape dessin matrice points detect: [ :p | p objet == r1 ] ].
+	titres := [ (principale exportation contenus collect: [ :c | c titre ]) asArray ].
+	avant := titres value.
+	page onglets selectPageIndex: 3.
+	self assert: page etapeChoisie isNil.
+	self deny: page retirerEtapeBouton isEnabled.
+	self deny: ((colonne value: 'Gravité') estModifiablePour: r1).
+	page placer: r1 gravite: 1 vraisemblance: 1.
+	self assert: point value vraisemblance equals: 3.
+	"Without a step, nothing can be dragged, and the map does not say it can (W6)."
+	self deny: (page matriceEtape dessin consigne includesSubstring: 'Glissez').
+	self assert: page texteLegendeEtapes equals: 'Aucune étape : la carte montre le risque initial.'.
+	self assert: page legendeEtapes layout children size equals: 1.
+	page reprendreEcheancesBouton click.
+	self assert: (page etapes items collect: [ :e | e nom ]) asArray equals: #( 'T0+3 mois' 'T0+6 mois' 'T0+9 mois' 'T0+12 mois' 'T0+18 mois' ).
+	self assert: page etapeChoisie mois equals: 3.
+	self assert: (page matriceEtape dessin consigne includesSubstring: 'Glissez').
+	self assert: page texteLegendeEtapes equals: 'ou glissez un risque vers une autre case : ce sera son niveau à T0+3 mois.'.
+	self assert: page legendeEtapes layout children size equals: 2.
+	self assert: ((colonne value: 'Gravité') displayBackgroundColor value: r1) notNil.
+	self assert: ((colonne value: 'Avant') aide beginsWith: 'Avant : ').
+	self assert: ((colonne value: 'Mesures échues') texteDe: r1) isEmpty not.
+	page etapes selectItem: page etapes items third.
+	page placer: r1 gravite: 3 vraisemblance: 2.
+	self assert: point value vraisemblance equals: 2.
+	self assert: point value estDeplace.
+	self assert: ((colonne value: 'Vraisemblance') texteDe: r1) equals: 'V2 Vraisemblable'.
+	self assert: ((colonne value: 'Avant') texteDe: r1) equals: 'G3 V3'.
+	self assert: r1 vraisemblanceResiduelle texte equals: 'V2'.
+	page etapes selectItem: page etapes items last.
+	self assert: ((colonne value: 'Vraisemblance') accepter: '1' pour: r1 dans: page places).
+	self assert: (page controleEtapes text asString includesSubstring: 'T0+18 mois, déjà plus bas que le risque résiduel : R1.').
+	principale session etude journal annuler.
+	self assert: ((page etapes columns first) accepter: 'T0+24 mois' pour: page etapes items last dans: page etapes).
+	self assert: page etapeChoisie mois equals: 24.
+	export := principale exportation contenus.
+	self assert: (titres value first: 2) equals: #( 'Cartographie du risque initial' 'Cartographie du risque à T0+3 mois' ).
+	evolution := export detect: [ :c | c titre = 'Évolution des risques' ].
+	self assert: evolution lignes first allButFirst allButFirst asArray equals: #( 'G3 V3 (Élevé)' 'G3 V3 (Élevé)' 'G3 V3 (Élevé)' 'G3 V2 (Moyen)' 'G3 V2 (Moyen)' 'G3 V2 (Moyen)' 'G3 V2 (Moyen)' ).
+	"A feared event left out takes its severity from the risks: they leave the map, and the check says so (J78)."
+	self deny: (page controleEtapes text asString includesSubstring: 'Sans place').
+	etude journal executer: 'Essai' pendant: [ r1 evenementsRedoutes do: [ :e | e retenu: false ] ].
+	self assert: r1 gravite isNil.
+	self assert: (page controleEtapes text asString includesSubstring: 'Sans place sur la carte : R1').
+	"Page 5a names the event left out (W6)."
+	principale aller: '5a'.
+	self assert: (principale page controle text asString includesSubstring: 'gravité à donner, par les événements redoutés de son scénario stratégique (atelier 3) ; ER3 n''est pas retenu en 1c.').
+	principale aller: '5c'.
+	[ etude etapesPlan isEmpty ] whileFalse: [ etude journal annuler ].
+	self assert: principale page legendeEtapes layout children size equals: 1.
+	self assert: titres value equals: avant
+]
+
+{ #category : 'tests' }
 EbiosRMFenetrePrincipaleTest >> testFichesDesRisquesResiduels [
 	"J52: the sheets of page 5c after the model of the guide (p. 78): typed row by row, filtered, exported (EXI_M5_12)."
 
@@ -2059,17 +2125,20 @@ EbiosRMFenetrePrincipaleTest >> testFichesDesRisquesResiduels [
 	etude := principale session etude.
 	page onglets selectPageIndex: 2.
 	self assert: page risqueDeLaFiche identicalTo: etude risques first.
-	self assert: page fiche items size equals: 9.
+	self assert: page fiche items size equals: 11.
 	contenu := page fiche columns second.
 	rubrique := [ :titre | page fiche items detect: [ :r | r titre = titre ] ].
+	"What is typed there comes first, on a yellow background (W6)."
+	self assert: ((page fiche items select: [ :r | r estPartie ]) collect: [ :r | r titre ]) asArray equals: #( 'À remplir ici' 'Repris de l''étude' ).
+	page fiche items do: [ :r | self assert: (contenu displayBackgroundColor value: r) notNil equals: r estModifiable ].
 	self assert: (contenu accepter: 'Vol encore possible' pour: (rubrique value: 'Description sommaire') dans: page fiche).
 	self assert: etude risques first descriptionResiduelle equals: 'Vol encore possible'.
-	self deny: (contenu estModifiablePour: (rubrique value: 'Mesures de traitement')).
-	self assert: ((contenu texteDe: (rubrique value: 'Mesures de traitement')) includesSubstring: 'MS1 Sensibilisation').
+	self deny: (contenu estModifiablePour: (rubrique value: 'Mesures de traitement (5b)')).
+	self assert: ((contenu texteDe: (rubrique value: 'Mesures de traitement (5b)')) includesSubstring: 'MS1 Sensibilisation').
 	r3 := etude risques third.
 	page listeFiches selectItem: r3.
 	self assert: ((contenu texteDe: (rubrique value: 'Gestion du risque résiduel')) beginsWith: 'Entrer dans le capital').
-	self assert: ((contenu texteDe: (rubrique value: 'Risque résiduel')) endsWith: 'Niveau de risque élevé').
+	self assert: ((contenu texteDe: (rubrique value: 'Risque résiduel (onglet Réévaluation)')) endsWith: 'Niveau de risque élevé').
 	page seuil choisirLibelle: 'G4 – Critique'.
 	export := principale exportation contenus.
 	fiches := export select: [ :c | c isKindOf: EbiosRMContenuFiche ].
@@ -2352,7 +2421,7 @@ EbiosRMFenetrePrincipaleTest >> testBaseDeConnaissances [
 	choix := self presenterDe: EbiosRMChoixFichier.
 	choix liste selectItem: (choix liste items detect: [ :each | each basename = 'metier.json' ]).
 	choix valider.
-	self assert: ((self presenterDe: EbiosRMMessage) texte text asString includesSubstring: '1 élément ajouté depuis « Base du secteur »').
+	self assert: ((self presenterDe: EbiosRMMessage) texte text asString includesSubstring: '1 élément ajouté ou complété depuis « Base du secteur »').
 	(self fenetresDe: EbiosRMMessage) do: [ :each | each delete ].
 	self assert: etude categoriesSources last libelle equals: 'Saboteur'.
 	self assert: etude journal libelleAnnuler equals: 'Ajouter la base « Base du secteur »'.
@@ -2435,4 +2504,122 @@ EbiosRMFenetrePrincipaleTest >> testNomDeLEtudeSelectionne [
 	champ := principale page champNom champ.
 	self assert: champ text asString equals: principale session etude nom.
 	self assert: (champ selectionInterval first = 1 and: [ champ selectionInterval last = champ text size ])
+]
+
+{ #category : 'tests' }
+EbiosRMFenetrePrincipaleTest >> testExigenceSansObjet [
+	"J78: the button acts on the selected requirements; the export says it, and the import reads it back."
+
+	| page r annexe import |
+	principale adopter: (EbiosRMSession etude: EbiosRMExempleBiotech atelier1 format: EbiosRMFormatEtude new fichier: nil).
+	principale aller: '1d'.
+	page := principale page.
+	r := principale session etude referentiels first.
+	page tableau selectItems: { r }.
+	self deny: page sansObjetBouton isEnabled.
+	page tableau selectItems: r nonRespectees.
+	page sansObjetBouton click.
+	self assert: r etat equals: 'Appliqué sans restriction'.
+	self assert: (page resume label endsWith: ' · 2 sans objet').
+	self assert: ((self colonne: 'État d''application' de: page tableau) texteDe: r exigences second) equals: 'Sans objet'.
+	self assert: (page iconeCaseDe: r exigences second) isNil.
+	(self colonne: 'Appliqué' de: page tableau) cliquer: r exigences second.
+	self deny: r exigences second respectee.
+	annexe := principale exportation contenus detect: [ :c | c titre = 'Exigences des référentiels' ].
+	self assert: annexe lignes second third equals: 'sans objet'.
+	principale session etude journal annuler.
+	self assert: r nonRespectees size equals: 2.
+	import := EbiosRMImport
+		          donnees: (EbiosRMDonneesImport csv: 'Exigence;Appliquée;Commentaire ou justification' , String lf , r exigences second libelle , ';Sans objet;Aucun compte partagé')
+		          modele: page modeleImport.
+	import politique: #mettreAJour; analyser; importer.
+	self assert: r exigences second sansObjet.
+	self assert: r exigences second justification equals: 'Aucun compte partagé'
+]
+
+{ #category : 'tests' }
+EbiosRMFenetrePrincipaleTest >> testReferentielFourni [
+	"J75: from the page 1d, one question, one action; the text of a requirement under the table, in the export and in the import."
+
+	| etude page demande r html import csv |
+	principale nouvelle.
+	etude := principale session etude.
+	etude journal executer: 'Mention' pendant: [ etude mention: 'Diffusion restreinte' ].
+	principale aller: '1d'.
+	page := principale page.
+	demande := EbiosRMDemandeReferentielFourni on: etude.
+	self assert: demande choisi libelle equals: EbiosRMReferentielFourni guideHygiene libelle.
+	demande whenChoisiDo: [ :f | r := page ajouterReferentielFourni: f ].
+	demande choix last state: true.
+	self assert: (demande texte text asString includesSubstring: 'CC BY 4.0').
+	demande valider.
+	self assert: etude referentiels asArray equals: { r }.
+	self assert: page tableau items size equals: 23.
+	self assert: page tableau selectedItems asArray equals: { r }.
+	self assert: (page detail text asString includesSubstring: 'Journal officiel').
+	page tableau selectItems: { r exigences first }.
+	self assert: page detail text asString equals: r exigences first detail.
+	html := principale exportation html contenu.
+	self assert: (html includesSubstring: '<th>Texte</th>').
+	self assert: (html includesSubstring: 'RS1 – Source : règlement (UE) 2024/2847').
+	"The other one is still to give, then nothing."
+	self assert: page fourniBouton isEnabled.
+	demande := EbiosRMDemandeReferentielFourni on: etude.
+	self deny: demande choix last isEnabled.
+	self assert: demande choisi libelle equals: EbiosRMReferentielFourni guideHygiene libelle.
+	page ajouterReferentielFourni: demande choisi.
+	self deny: page fourniBouton isEnabled.
+	"The user's own baseline, with its texts (ReCyF…)."
+	r := page ajouterReferentiel.
+	page tableau selectItems: { r }.
+	csv := 'Exigence;Texte' , String lf , 'Objectif 1;Recenser les systèmes' , String lf.
+	import := EbiosRMImport donnees: (EbiosRMDonneesImport csv: csv) modele: page modeleImport.
+	import analyser.
+	self assert: import importer equals: 1.
+	self assert: r exigences first detail equals: 'Recenser les systèmes'
+]
+
+{ #category : 'tests' }
+EbiosRMFenetrePrincipaleTest >> testTechniquesAttack [
+	"J76: search, filter by phase, check, validate; the cell; the export read back."
+
+	| etude page a fenetre html import |
+	principale nouvelle.
+	etude := principale session etude.
+	etude journal executer: 'Mention' pendant: [ etude mention: 'Diffusion restreinte' ].
+	principale aller: '4a'.
+	page := principale page.
+	self deny: page choisirTechniquesBouton isEnabled.
+	a := etude actionsElementaires fifth.
+	page actions tableau selectItems: { a }.
+	self assert: page choisirTechniquesBouton isEnabled.
+	fenetre := EbiosRMFenetreTechniques on: a -> etude.
+	self assert: (fenetre liste choixDuCritere: 'Phase') equals: 'Rentrer'.
+	self assert: (fenetre liste tableau items allSatisfy: [ :t | t phases includes: 'Rentrer' ]).
+	fenetre liste effacerFiltres.
+	self assert: fenetre liste tableau items size equals: EbiosRMAttack techniques size.
+	fenetre liste recherche text: 'spearphish attach'.
+	fenetre liste appliquer.
+	self assert: (fenetre liste tableau items collect: [ :t | t numero ]) asArray equals: #( 'T1566.001' 'T1598.002' ).
+	fenetre basculer: (EbiosRMAttack technique: 'T1566.001').
+	fenetre basculer: (EbiosRMAttack technique: 'T1566').
+	self assert: a techniques equals: #( 'T1566' 'T1204' ).
+	self assert: (fenetre resume text asString includesSubstring: 'T1204 User Execution; T1566.001 Phishing: Spearphishing Attachment').
+	fenetre valider.
+	self assert: a techniques equals: #( 'T1204' 'T1566.001' ).
+	etude journal annuler.
+	self assert: a techniques equals: #( 'T1566' 'T1204' ).
+	self saisir: 'T1189; user execution' dans: 'Techniques ATT&CK' du: page actions tableau pour: a.
+	self assert: a techniques equals: #( 'T1189' 'T1204' ).
+	html := principale exportation html contenu.
+	self assert: (html includesSubstring: 'T1189 Drive-by Compromise; T1204 User Execution').
+	self assert: (html includesSubstring: 'The MITRE Corporation').
+	self deny: (html includesSubstring: 'Filtre : MITRE').
+	page onglets selectPageIndex: 4.
+	import := EbiosRMImport
+		          donnees: (EbiosRMDonneesImport csv: 'Action élémentaire;Techniques ATT&CK' , String lf , 'Usurpation;"T1684 Social Engineering; T1585"' , String lf)
+		          modele: page modeleImport.
+	import analyser.
+	self assert: import importer equals: 1.
+	self assert: etude actionsElementaires last techniques equals: #( 'T1684' 'T1585' )
 ]

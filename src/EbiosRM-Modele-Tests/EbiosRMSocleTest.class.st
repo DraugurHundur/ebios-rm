@@ -85,6 +85,32 @@ EbiosRMSocleTest >> testFichier [
 ]
 
 { #category : 'tests' }
+EbiosRMSocleTest >> testSansObjet [
+	"J78: a requirement that does not apply is no gap, and does not count in the state."
+
+	| e format relue |
+	self assert: hygiene etat equals: 'Appliqué avec restrictions'.
+	etude journal executer: 'Essai' pendant: [ (hygiene nonRespectees) do: [ :x | x sansObjet: true ] ].
+	self assert: hygiene etat equals: 'Appliqué sans restriction'.
+	self assert: hygiene nonRespectees isEmpty.
+	self assert: hygiene applicables size equals: 1.
+	e := hygiene exigences second.
+	hygiene cocherTout.
+	self assert: hygiene etat equals: 'Non appliqué'.
+	hygiene cocherTout.
+	self deny: e respectee.
+	format := EbiosRMFormatEtude new.
+	relue := format etudeDepuis: (format texteDe: etude).
+	self assert: relue referentiels first exigences second sansObjet.
+	self deny: relue referentiels first exigences first sansObjet.
+	etude journal executer: 'Essai' pendant: [ hygiene exigences do: [ :x | x sansObjet: true ] ].
+	self assert: hygiene etat isNil.
+	self assert: ((EbiosRMRegleSaisie ouiNonOu: 'sans objet') analyser: 'Sans objet') equals: 'sans objet'.
+	self assert: ((EbiosRMRegleSaisie ouiNonOu: 'sans objet') analyser: 'x') equals: true.
+	self assert: ((EbiosRMRegleSaisie ouiNonOu: 'sans objet') erreurDe: 'peut-être') equals: 'Oui, non ou « sans objet » attendu.'
+]
+
+{ #category : 'tests' }
 EbiosRMSocleTest >> testRegleOuiNon [
 
 	| regle |
@@ -148,4 +174,33 @@ EbiosRMSocleTest >> testVersions [
 	self assert: EbiosRMExigence activite equals: '1d'.
 	self assert: hygiene designation equals: 'le référentiel RS1 « Guide d''hygiène informatique de l''ANSSI »'.
 	self assert: (regle8 designation beginsWith: 'l''exigence « Règle 8')
+]
+
+{ #category : 'tests' }
+EbiosRMSocleTest >> testReferentielsFournis [
+	"J75: added in one action, with the source, kept in the file; nothing without being asked."
+
+	| vierge guide cra relue |
+	vierge := EbiosRMEtude nouvelle.
+	self assert: vierge referentiels isEmpty.
+	guide := EbiosRMReferentielFourni guideHygiene ajouterA: vierge.
+	self assert: guide exigences size equals: 42.
+	self assert: (guide exigences at: 8) libelle equals: 'Règle 8 : identifier nommément chaque personne accédant au système et distinguer les rôles utilisateur/administrateur'.
+	self assert: (guide exigences at: 8) detail equals: 'Chapitre III – Authentifier et contrôler les accès, page 14 du guide.'.
+	self assert: (guide detail includesSubstring: 'Licence Ouverte').
+	self assert: guide etat equals: 'Non appliqué'.
+	self assert: (EbiosRMReferentielFourni guideHygiene estDans: vierge).
+	self deny: (EbiosRMReferentielFourni annexeCRA estDans: vierge).
+	cra := EbiosRMReferentielFourni annexeCRA ajouterA: vierge.
+	self assert: cra exigences size equals: 22.
+	self assert: ((cra exigences at: 2) detail endsWith: 'a) être mis à disposition sur le marché sans vulnérabilité exploitable connue;').
+	self assert: (cra exigences allSatisfy: [ :e | e referentiel == cra and: [ e detail notEmpty and: [ e respectee not ] ] ]).
+	EbiosRMReferentielFourni tous do: [ :f | self assert: (EbiosRMReferentiel types includes: f type) ].
+	relue := EbiosRMFormatEtude new etudeDepuis: (EbiosRMFormatEtude new texteDe: vierge).
+	self assert: relue referentiels last detail equals: cra detail.
+	self assert: relue referentiels last exigences last detail equals: cra exigences last detail.
+	vierge journal annuler.
+	self assert: vierge referentiels asArray equals: { guide }.
+	vierge journal annuler.
+	self assert: vierge referentiels isEmpty
 ]

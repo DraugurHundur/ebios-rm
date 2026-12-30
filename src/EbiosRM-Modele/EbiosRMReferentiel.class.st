@@ -2,8 +2,9 @@
 I am a security baseline of the study (activity 1d, EXI_M1_17 to EXI_M1_22): a guide, a standard or a regulation that applies to the object of the study, with its requirements (EbiosRMExigence), which belong to me.
 
 - #type: « Règles d'hygiène informatique et bonnes pratiques », « Normes », « Réglementation »… (#types, the kinds of the guide, p. 28), or any other text;
-- #etat: my state of application, computed from my requirements (#etatCalcule: all met, some, none), unless the user chose one (#etatForce, EXI_M1_22); the three states of the guide, each with its colour (#couleurDe:);
-- #justification: why this state, for instance why a state was chosen against the computation.
+- #etat: my state of application, computed from my requirements that apply (#applicables; #etatCalcule: all met, some, none), unless the user chose one (#etatForce, EXI_M1_22); the three states of the guide, each with its colour (#couleurDe:);
+- #justification: why this state, for instance why a state was chosen against the computation;
+- #detail: my source, version and licence, when the application gave me (EbiosRMReferentielFourni, J75).
 "
 Class {
 	#name : 'EbiosRMReferentiel',
@@ -12,7 +13,8 @@ Class {
 		'#type => EbiosRMAttribut',
 		'#exigences => EbiosRMAttribut',
 		'#etatForce => EbiosRMAttribut',
-		'#justification => EbiosRMAttribut'
+		'#justification => EbiosRMAttribut',
+		'#detail => EbiosRMAttribut'
 	],
 	#category : 'EbiosRM-Modele',
 	#package : 'EbiosRM-Modele'
@@ -103,16 +105,35 @@ EbiosRMReferentiel >> ajouterExigence: unLibelle [
 		  self ajouter: exigence dans: #exigences ]
 ]
 
+{ #category : 'accessing' }
+EbiosRMReferentiel >> applicables [
+	"My requirements, without those that do not apply to the object of the study (J78)."
+
+	^ self exigences reject: [ :each | each sansObjet ]
+]
+
 { #category : 'actions' }
 EbiosRMReferentiel >> cocherTout [
-	"EXI_M1_18: all my requirements met, or none if they all are; one action."
+	"EXI_M1_18: all my requirements that apply met, or none if they all are; one action."
 
 	| valeur |
 	valeur := self toutRespecte not.
 	^ self executer: (valeur
 			   ifTrue: [ 'Cocher toutes les exigences' ]
 			   ifFalse: [ 'Décocher toutes les exigences' ])
-		  pendant: [ self exigences do: [ :each | each respectee: valeur ] ]
+		  pendant: [ self applicables do: [ :each | each respectee: valeur ] ]
+]
+
+{ #category : 'accessing' }
+EbiosRMReferentiel >> detail [
+
+	^ detail ifNil: [ '' ]
+]
+
+{ #category : 'accessing' }
+EbiosRMReferentiel >> detail: aString [
+
+	detail := aString
 ]
 
 { #category : 'accessing' }
@@ -125,10 +146,10 @@ EbiosRMReferentiel >> etat [
 { #category : 'accessing' }
 EbiosRMReferentiel >> etatCalcule [
 
-	| respectees |
-	self exigences ifEmpty: [ ^ nil ].
-	respectees := (self exigences select: [ :each | each respectee ]) size.
-	respectees = self exigences size ifTrue: [ ^ self class etatApplique ].
+	| applicables respectees |
+	applicables := self applicables ifEmpty: [ ^ nil ].
+	respectees := (applicables select: [ :each | each respectee ]) size.
+	respectees = applicables size ifTrue: [ ^ self class etatApplique ].
 	respectees = 0 ifTrue: [ ^ self class etatNonApplique ].
 	^ self class etatRestrictions
 ]
@@ -173,13 +194,15 @@ EbiosRMReferentiel >> justification: aString [
 { #category : 'accessing' }
 EbiosRMReferentiel >> nonRespectees [
 
-	^ self exigences reject: [ :each | each respectee ]
+	"The gaps."
+
+	^ self exigences select: [ :each | each estEcart ]
 ]
 
 { #category : 'testing' }
 EbiosRMReferentiel >> toutRespecte [
 
-	^ self exigences allSatisfy: [ :each | each respectee ]
+	^ self applicables allSatisfy: [ :each | each respectee ]
 ]
 
 { #category : 'accessing' }

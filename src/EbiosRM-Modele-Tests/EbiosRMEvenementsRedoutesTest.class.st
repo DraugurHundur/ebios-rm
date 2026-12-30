@@ -149,3 +149,69 @@ EbiosRMEvenementsRedoutesTest >> testVersions [
 	self assert: EbiosRMEvenementRedoute activite equals: '1c'.
 	self assert: fuite class nomType equals: 'événement redouté'
 ]
+
+{ #category : 'tests' }
+EbiosRMEvenementsRedoutesTest >> testNonRetenu [
+	"J74: an event left out stays in the list, says why, and does not count any more; what used it is named."
+
+	| e er scenario chemin couple risque coherence |
+	e := EbiosRMExempleBiotech atelier3b.
+	scenario := e scenariosStrategiques first.
+	chemin := scenario chemins first.
+	er := chemin evenementsRedoutes first.
+	couple := e couples detect: [ :c | c evenements identityIncludes: er ].
+	risque := e ajouter: (EbiosRMRisque evenement: er) dans: #risques.
+	self assert: scenario gravite notNil.
+	self deny: risque graviteSaisie.
+	self assert: (EbiosRMCoherenceEtude de: e) evenementsRedoutes isEmpty.
+	e executer: 'Écarter' pendant: [ er basculerRetenu ].
+	self deny: er retenu.
+	self assert: (e evenementsRedoutes identityIncludes: er).
+	self deny: (e evenementsRetenus identityIncludes: er).
+	self deny: (e evenementsNonCouverts identityIncludes: er).
+	self deny: (e evenementsSansCouple identityIncludes: er).
+	self assert: (scenario evenementsRedoutes identityIncludes: er).
+	self deny: (scenario evenementsRetenus identityIncludes: er).
+	self assert: risque graviteSaisie.
+	self assert: risque gravite isNil.
+	self assert: risque impacts isEmpty.
+	coherence := (EbiosRMCoherenceEtude de: e) evenementsRedoutes.
+	self assert: coherence size equals: 2.
+	self assert: coherence first equals: er reference , ' : non retenu, sans motif.'.
+	{ couple designationCourte , ' (2c)'. chemin reference , ' (3b)'. risque reference , ' (5a)' } do: [ :texte |
+		self assert: (coherence second includesSubstring: texte) ].
+	self assert: ((EbiosRMCoherenceEtude de: e) scenarios anySatisfy: [ :l | l includesSubstring: er reference , ' n''est pas retenu en 1c' ]).
+	e executer: 'Motif' pendant: [ er motifNonRetenu: 'Déjà traité par une autre étude' ].
+	self assert: (EbiosRMCoherenceEtude de: e) evenementsRedoutes size equals: 1.
+	e executer: 'Retenir' pendant: [ er basculerRetenu ].
+	self assert: er motifNonRetenu equals: ''.
+	self assert: risque gravite identicalTo: er gravite.
+	e journal annuler.
+	self assert: er motifNonRetenu equals: 'Déjà traité par une autre étude'
+]
+
+{ #category : 'tests' }
+EbiosRMEvenementsRedoutesTest >> testNonRetenuDansLeFichier [
+
+	| format relue e |
+	etude executer: 'Écarter' pendant: [
+		panne
+			retenu: false;
+			motifNonRetenu: 'Hors périmètre' ].
+	format := EbiosRMFormatEtude new.
+	relue := format etudeDepuis: (format texteDe: etude).
+	e := relue evenementsRedoutes detect: [ :each | each reference = panne reference ].
+	self deny: e retenu.
+	self assert: e motifNonRetenu equals: 'Hors périmètre'.
+	self assert: relue evenementsRetenus size equals: 2
+]
+
+{ #category : 'tests' }
+EbiosRMEvenementsRedoutesTest >> testValeurMetierSansEvenementRetenu [
+	"A business asset whose events are all left out is not a blind spot: the study says why."
+
+	self assert: (etude valeursMetierNonCouvertes includes: recherche).
+	etude executer: 'Écarter' pendant: [ fuite retenu: false ].
+	self deny: (etude valeursMetierNonCouvertes includes: recherche).
+	self assert: (etude valeursMetierNonCouvertes includes: tracabilite)
+]

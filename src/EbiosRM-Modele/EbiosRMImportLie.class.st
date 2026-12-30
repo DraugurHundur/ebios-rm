@@ -496,6 +496,8 @@ EbiosRMImportLie >> verifier: unElement lieu: unLieu [
 		^ self verifierChemin: unElement attribut: #scenario garder: false lieu: unLieu ].
 	(unElement isKindOf: EbiosRMCouple) ifTrue: [
 		(unElement source isNil and: [ erreursCourantes isEmpty ]) ifTrue: [ erreursCourantes add: unLieu , ', source : ce champ est obligatoire' ] ].
+	(unElement isKindOf: EbiosRMPositionRisque) ifTrue: [
+		(unElement risque isNil and: [ erreursCourantes isEmpty ]) ifTrue: [ erreursCourantes add: unLieu , ', risque : ce champ est obligatoire' ] ].
 	(unElement isKindOf: EbiosRMMesure) ifTrue: [
 		(((unElement class slotNamed: #avancement) read: unElement) notNil and: [ unElement statut ~= 'En cours' ]) ifTrue: [
 			erreursCourantes add: unLieu , ', avancement : il ne se donne que pour une mesure « En cours »' ] ].

@@ -97,6 +97,8 @@ Ensuite, l'application garde une copie de secours chaque minute, à côté de l'
 
 L'échelle de gravité est rappelée au-dessus du tableau.
 
+**Écarter un événement redouté** : décochez **Retenu**, puis donnez le **Motif**. L'événement reste dans la liste et dans le rapport, mais ne compte plus dans la suite. S'il servait déjà plus loin, le texte sous le tableau dit où.
+
 ## Étape 3 – Choisir qui pourrait attaquer (2a, 2b, 2c)
 
 1. Atelier 2, **a.**, **Ajouter une source de risque** : `Rançonneur`, **Tab**, `Groupe criminel`, **Entrée**.
@@ -122,7 +124,7 @@ L'activité **a.** de cet atelier sert à étudier les parties prenantes : fourn
 1. Atelier 5, **a.**, cliquez sur **Ajouter les risques des scénarios**. Le risque R1 apparaît, en gravité G3 et vraisemblance V3.
 2. **b.**, l'onglet **Stratégie** montre la case rouge : un risque inacceptable.
 3. Onglet **Plan de traitement**, **Ajouter une mesure** : `Sauvegardes hors ligne testées chaque mois`, **Entrée**. Puis donnez les **Risques** `R1`.
-4. **c. Évaluer et documenter les risques résiduels** : faites glisser R1 d'une case vers la gauche, ou tapez `2` dans **Vraisemblance résiduelle**. Le risque passe à « Moyen ».
+4. **c. Évaluer et documenter les risques résiduels** : faites glisser R1 d'une case vers la gauche, ou tapez `2` dans **Vraisemblance résiduelle**. Le risque passe à « Moyen ». Dans cette page, un fond jaune montre ce qui se remplit ici ; le reste vient d'autres pages.
 
 ![Le risque avant et après la mesure](images/residuel.png)
 
@@ -138,12 +140,44 @@ Votre première étude est terminée. Enregistrez-la avec **Ctrl+S**.
 
 | Pour… | Où |
 | --- | --- |
-| Noter le socle de sécurité et ses écarts | 1d. Cochez les exigences respectées |
+| Noter le socle de sécurité et ses écarts | 1d. Cochez les exigences respectées ; **Référentiel fourni…** évite de les saisir |
 | Étudier les parties prenantes et leur dangerosité | 3a, puis les mesures en 3c |
 | Détailler une attaque action par action | 4a |
 | Évaluer sa vraisemblance | 4b. Trois méthodes, de la plus simple à la plus précise ; en changer ne perd aucune cote |
+| Montrer l'évolution des risques pendant le plan | 5c, onglet « Étapes » |
 | Suivre l'avancement des mesures | 5b, colonne « Statut » |
 | Écrire le cadre de suivi | 5d |
+
+## Montrer l'évolution des risques
+
+Pour présenter le plan à une direction, donnez une carte des risques à chaque jalon : dans trois mois, dans six mois…
+
+1. En 5c, onglet **Étapes**, cliquez sur **Reprendre les échéances** : une étape par échéance du plan. **Ajouter une étape** en crée une autre.
+2. Choisissez une étape. Le tableau montre les mesures échues à cette date.
+3. Faites glisser les risques sur la carte, ou tapez leurs niveaux. Un risque que vous ne placez pas reste où l'étape précédente l'a laissé.
+
+L'application ne calcule pas ces niveaux : c'est votre estimation. Le contrôle signale ce qui ne concorde pas avec le plan. **Début du plan (T0)** donne une date à chaque étape. L'export ajoute une carte par étape et un tableau de l'évolution.
+
+## Rattacher les actions à MITRE ATT&CK
+
+En 4a, onglet **Actions élémentaires**, chaque action peut porter une ou plusieurs techniques de MITRE ATT&CK, utiles pour parler avec une équipe de détection. Les actions de la base fournie en ont déjà quand une technique convient.
+
+- **Techniques ATT&CK…** ouvre le catalogue sur la phase de l'action choisie. Cherchez par nom ou numéro, en anglais comme chez MITRE, puis cochez.
+- Dans la cellule, vous pouvez aussi écrire les numéros : `T1566; T1204`.
+- Étude d'une version antérieure : **Compléter la base** remplit les actions qui portent le même nom que dans la base.
+
+Les descriptions des techniques sont sur <https://attack.mitre.org>.
+
+## Partir d'un référentiel fourni
+
+En 1d, **Référentiel fourni…** ajoute d'un coup toutes les exigences d'un référentiel :
+
+- **Guide d'hygiène informatique de l'ANSSI**, version 2.0 : 42 règles. Seuls leurs titres sont repris ; la page du guide est indiquée.
+- **Annexe I du règlement européen sur la cyberrésilience (CRA)** : 22 exigences, si l'objet de l'étude est un produit numérique. Le texte officiel de l'exigence choisie s'affiche sous le tableau.
+
+Aucune n'est cochée au départ : cochez celles que vous respectez. Si une exigence ne s'applique pas à l'objet de l'étude, choisissez-la, cliquez sur **Sans objet**, puis dites pourquoi dans le commentaire : elle ne compte plus comme un écart.
+
+Pour un autre référentiel, ajoutez-le, puis importez ses exigences depuis un fichier CSV. Seule la colonne « Exigence » est nécessaire ; la colonne « Texte » donne le texte affiché sous le tableau.
 
 ## Imposer une valeur calculée
 
@@ -282,11 +316,13 @@ Dans les menus, la touche Maj est écrite « Shift ».
 
 # 10. Sources et limites
 
-Les contenus fournis ont trois origines :
+Les contenus fournis ont plusieurs origines :
 
 - **La méthode EBIOS Risk Manager – Le guide**, version 1.5, septembre 2024 : échelles, exemple de la société de biotechnologie, stratégie de traitement. Document sous Licence Ouverte (Etalab, v1).
 - **Base de connaissances fournie** (catégories, critères de dangerosité, actions élémentaires, grilles et aide à la cotation) : textes rédigés pour l'application.
 - **Fiches méthode de l'ANSSI** : seulement leurs règles de calcul (n° 4, 5 et 8). Leurs textes ne sont pas fournis, car leur réutilisation demande l'accord de l'ANSSI.
+- **Référentiels au choix** : titres des 42 règles du guide d'hygiène informatique de l'ANSSI, et annexe I du règlement (UE) 2024/2847 sur la cyberrésilience, dont seul le texte du Journal officiel fait foi.
+- **MITRE ATT&CK® Enterprise**, version 20.2 : numéros, noms et tactiques des techniques. © 2026 The MITRE Corporation, reproduit avec sa permission. Le lien avec les phases et les actions est de l'application.
 
 Vous pouvez modifier ces contenus dans chaque étude, ou utiliser votre propre base (chapitre 4, « Régler l'étude et le poste »).
 

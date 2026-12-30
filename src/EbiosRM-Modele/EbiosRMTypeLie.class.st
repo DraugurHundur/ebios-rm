@@ -64,5 +64,7 @@ EbiosRMTypeLie >> candidats [
 { #category : 'accessing' }
 EbiosRMTypeLie >> nomDe: unElement [
 
-	^ ((unElement class slotNamed: attributNom) read: unElement) ifNil: [ '' ]
+	"A step of the treatment plan is known by its number of months (J77)."
+
+	^ ((unElement class slotNamed: attributNom) read: unElement) ifNil: [ '' ] ifNotNil: [ :valeur | valeur asString ]
 ]

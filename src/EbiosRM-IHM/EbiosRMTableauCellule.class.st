@@ -35,7 +35,12 @@ EbiosRMTableauCellule >> afficher: aTableColumn [
 	(aTableColumn respondsTo: #iconeDe:) ifTrue: [
 		(aTableColumn iconeDe: self item) ifNotNil: [ :forme |
 			cell addMorphBack: (ImageMorph withForm: forme).
-			(textes allSatisfy: [ :each | each isEmpty ]) ifTrue: [ textes := #(  ) ] ] ].
+			(textes allSatisfy: [ :each | each isEmpty ]) ifTrue: [ textes := #(  ) ].
+			"Under the icon, a text of one line was cut in a row of one line (J76)."
+			textes size = 1 ifTrue: [
+				cell
+					listDirection: #leftToRight;
+					cellInset: 4 @ 0 ] ] ].
 	textes do: [ :ligne |
 		| contenu |
 		contenu := gris

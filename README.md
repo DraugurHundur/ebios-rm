@@ -8,6 +8,7 @@ Application libre d'analyse de risque selon la méthode [EBIOS Risk Manager](htt
 - **Graphes et cartographies** tirés de la saisie.
 - **Exports** en HTML, CSV et PNG, dont un rapport complet. Pas d'export Word.
 - **Aide d'un robot conversationnel**, si vous le voulez : l'application prépare la question et reprend la réponse, à relire et à valider. Elle n'est reliée à aucun robot et n'envoie rien.
+- **Référentiels fournis**, si vous le voulez : guide d'hygiène de l'ANSSI, exigences du règlement européen sur la cyberrésilience, techniques MITRE ATT&CK.
 - **Imports** CSV et JSON, dont un fichier qui remplit plusieurs tableaux.
 - **Étude d'exemple** fournie : la société de biotechnologie du guide de l'ANSSI.
 
@@ -39,7 +40,7 @@ L'application est écrite en [Pharo](https://pharo.org) 14.
 - [Outils](outils/LISEZMOI.md) : construire les paquets et lancer les tests.
 - [Décisions](docs/decisions.md) : choix de conception, au fil du projet.
 - [Format des fichiers](docs/format-fichier.md) d'étude.
-- [Idées pour la V2](docs/v2.md), et [problèmes trouvés dans Pharo](docs/bugs-amont).
+- [Idées pour la suite](docs/v2.md), et [problèmes trouvés dans Pharo](docs/bugs-amont).
 
 ## Lancer depuis une image Pharo
 

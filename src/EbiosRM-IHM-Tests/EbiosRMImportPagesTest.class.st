@@ -267,3 +267,41 @@ EbiosRMImportPagesTest >> testReimporterChaqueOnglet [
 				self assert: code -> onglet title -> (lus anySatisfy: [ :i | i lignes notEmpty and: [ i lignes allSatisfy: [ :l | l statut = #identique ] ] ]) equals: code -> onglet title -> true ] ] ].
 	self assert: nombre > 8 ] ensure: [ principale withWindowDo: [ :w | w close ] ]
 ]
+
+{ #category : 'tests' }
+EbiosRMImportPagesTest >> testEvenementNonRetenu [
+	"J74: the box of activity 1c, its reason, its check; the exported table brings it back; the grid and the coverage leave the event out."
+
+	| principale page er colonne import |
+	principale := EbiosRMFenetrePrincipale new.
+	principale open.
+	[
+	principale adopter: session.
+	principale aller: '1c'.
+	page := principale page.
+	er := session etude evenementsRedoutes first.
+	colonne := page liste tableau columns detect: [ :c | c title = 'Motif si non retenu' ].
+	self assert: (page controle text asString beginsWith: 'Tous les événements').
+	page basculerRetenu: er.
+	self deny: er retenu.
+	self assert: (page controle text asString includesSubstring: er reference , ' : non retenu, sans motif').
+	session etude executer: 'Motif' pendant: [ er motifNonRetenu: 'Hors périmètre' ].
+	import := EbiosRMImport
+		          donnees: (EbiosRMDonneesImport csv: (EbiosRMExportCsv contenu: page contenusExport first lignesCsv))
+		          modele: page modeleImport.
+	import analyser.
+	self assert: (import lignes allSatisfy: [ :l | l statut = #identique ]).
+	session etude executer: 'Retenir' pendant: [ er retenu: true ].
+	import := EbiosRMImport
+		          donnees: (EbiosRMDonneesImport csv: 'Événement redouté;Retenu;Motif si non retenu' , String lf , er libelle , ';Non;Hors périmètre')
+		          modele: page modeleImport.
+	import analyser.
+	import politique: #mettreAJour.
+	import importer.
+	self deny: er retenu.
+	self assert: er motifNonRetenu equals: 'Hors périmètre'.
+	principale aller: '2c'.
+	self deny: (principale page grille items includes: er).
+	principale aller: '5a'.
+	self deny: (principale page contenuCouverture lignes anySatisfy: [ :l | l second beginsWith: er reference , ' ' ]) ] ensure: [ principale withWindowDo: [ :w | w close ] ]
+]

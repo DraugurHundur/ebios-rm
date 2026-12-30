@@ -29,7 +29,7 @@ EbiosRMSchemaLie class >> sections [
 	"The lists of the study that a file may hold. A list comes after those that its links designate."
 
 	^ #( #participants #planning #missions #valeursMetier #biensSupports #evenementsRedoutes #referentiels #sourcesRisque #couples #partiesPrenantes
-	     #scenariosStrategiques #mesuresEcosysteme #scenariosOperationnels #risques #mesures )
+	     #scenariosStrategiques #mesuresEcosysteme #scenariosOperationnels #risques #mesures #etapesPlan )
 ]
 
 { #category : 'initialization' }
@@ -49,7 +49,7 @@ EbiosRMSchemaLie >> type: unSymbole [
 { #category : 'accessing' }
 EbiosRMSchemaLie >> cadre [
 
-	"The fields of the study itself: the frame (1a), the choices of workshops 4 and 5, the follow-up (5d)."
+	"The fields of the study itself: the frame (1a), the choices of workshops 4 and 5, the start of the plan (5c), the follow-up (5d)."
 
 	^ {
 		  (self texte: 'objectifs').
@@ -59,7 +59,8 @@ EbiosRMSchemaLie >> cadre [
 		  (self champ: 'methodeVraisemblance' parmi: (EbiosRMEtude methodesVraisemblance collect: [ :p | p key ])).
 		  (self champ: 'algorithmeVraisemblance' parmi: (EbiosRMEtude algorithmesVraisemblance collect: [ :p | p key ])).
 		  (self champ: 'decoupageRisques' parmi: (EbiosRMEtude decoupagesRisques collect: [ :p | p key ])).
-		  (self texte: 'cadreSuivi') }
+		  (self texte: 'cadreSuivi').
+		  (self champ: 'debutPlan' regle: EbiosRMRegleSaisie date) }
 ]
 
 { #category : 'defining' }
@@ -93,17 +94,22 @@ EbiosRMSchemaLie >> definirAtelier1 [
 			(self champ: 'valeurMetier' lien: #valeursMetier).
 			(EbiosRMChampLie nom: 'impacts' textes: (EbiosRMRegleSaisie texteParmi: EbiosRMEvenementRedoute typesImpacts)).
 			(self champ: 'gravite' niveau: 'gravite').
-			self texte: 'justification' }.
+			self texte: 'justification'.
+			(self champ: 'nonRetenu' regle: EbiosRMRegleSaisie ouiNon) convertir: [ :v | v ifTrue: [ true ] ifFalse: [ nil ] ]; yourself.
+			self texte: 'motifNonRetenu' }.
 	self type: #referentiels classe: EbiosRMReferentiel candidats: [ etude referentiels ] champs: {
 			self libelle.
 			(self champ: 'type' regle: (EbiosRMRegleSaisie texteParmi: EbiosRMReferentiel types)).
 			(self champ: 'etat' parmi: EbiosRMReferentiel etats) attribut: #etatForce; yourself.
 			self texte: 'justification'.
+			self texte: 'detail'.
 			(EbiosRMChampLie nom: 'exigences' genre: #composants vers: #exigences) }.
 	self type: #exigences classe: EbiosRMExigence candidats: [ #(  ) ] champs: {
 			self libelle.
 			(self champ: 'respectee' regle: EbiosRMRegleSaisie ouiNon).
-			self texte: 'justification' }
+			(self champ: 'sansObjet' regle: EbiosRMRegleSaisie ouiNon) convertir: [ :v | v ifTrue: [ true ] ifFalse: [ nil ] ]; yourself.
+			self texte: 'justification'.
+			self texte: 'detail' }
 ]
 
 { #category : 'defining' }
@@ -183,7 +189,8 @@ EbiosRMSchemaLie >> definirAtelier4 [
 			 (self champ: 'categories' liens: #categoriesActions) }.
 	self type: #actionsElementaires classe: EbiosRMActionElementaire candidats: [ etude actionsElementaires ] champs: self champsCategorie , {
 			 (self champ: 'categorie' lien: #categoriesActions).
-			 (self champ: 'phase' lien: #phasesAttaque) }.
+			 (self champ: 'phase' lien: #phasesAttaque).
+			 (EbiosRMChampLie nom: 'techniques' textes: EbiosRMAttack regleUne) }.
 	self type: #scenariosOperationnels classe: EbiosRMScenarioOperationnel candidats: [ etude scenariosOperationnels ] champs: {
 			self libelle.
 			(self champ: 'scenarioStrategique' lien: #scenariosStrategiques).
@@ -249,7 +256,15 @@ EbiosRMSchemaLie >> definirAtelier5 [
 			(self champ: 'statut' parmi: EbiosRMMesure statuts).
 			(self champ: 'avancement' regle: (EbiosRMRegleSaisie entierDe: 1 a: 99)).
 			self texte: 'commentaires'.
-			(self champ: 'mesureEcosysteme' lien: #mesuresEcosysteme) }
+			(self champ: 'mesureEcosysteme' lien: #mesuresEcosysteme) }.
+	(self type: #etapesPlan classe: EbiosRMEtapePlan candidats: [ etude etapesPlan ] champs: {
+			 (self champ: 'mois' regle: (EbiosRMRegleSaisie entierDe: 1 a: 240) obligatoire).
+			 self texte: 'intitule'.
+			 (EbiosRMChampLie nom: 'positions' genre: #composants vers: #positions) }) attributNom: #mois.
+	(self type: #positions classe: EbiosRMPositionRisque candidats: [ #(  ) ] champs: {
+			 (self champ: 'risque' lien: #risques).
+			 (self champ: 'gravite' niveau: 'gravite').
+			 (self champ: 'vraisemblance' niveau: 'vraisemblance') }) attributNom: #risque
 ]
 
 { #category : 'private' }

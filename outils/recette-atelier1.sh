@@ -165,7 +165,7 @@ Contrôle des accès physiques aux laboratoires;non;Badges en cours de déploiem
 Classement des informations sensibles;peut-être;
 CSV
 # Tout replier, puis la ligne de RS2 ; Fichier, « Importer dans la page… ».
-clic 586 160; sleep 0.8; clic 528 252; sleep 0.5
+clic 586 160; sleep 0.8; clic 528 284; sleep 0.5
 clic 30 12; sleep 0.8; clic 75 150; sleep 1.5; photo import-fichier
 # Le fichier au clavier : Bas, Entrée ; l'aperçu, puis Entrée pour « Importer ».
 touches Down Return; sleep 2; photo import-apercu

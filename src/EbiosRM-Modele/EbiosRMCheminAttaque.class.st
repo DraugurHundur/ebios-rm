@@ -72,6 +72,13 @@ EbiosRMCheminAttaque >> evenements [
 ]
 
 { #category : 'accessing' }
+EbiosRMCheminAttaque >> evenementsRetenus [
+	"My feared events that the study keeps (J74): those that count."
+
+	^ self evenementsRedoutes select: [ :e | e retenu ]
+]
+
+{ #category : 'accessing' }
 EbiosRMCheminAttaque >> evenementsRedoutes [
 
 	^ (self evenements select: [ :e | e evenementRedoute notNil ] thenCollect: [ :e | e evenementRedoute ]) asOrderedCollection removeDuplicates asArray

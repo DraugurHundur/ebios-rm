@@ -84,7 +84,7 @@ EbiosRMPageSelection >> contenuRapprochement [
 	^ EbiosRMContenuTableau
 		  titre: 'Rapprochement a priori des événements redoutés et des couples SR/OV retenus'
 		  entetes: #( 'Événement redouté' 'Gravité' ) , (retenus collect: [ :c | self enteteDe: c ])
-		  lignes: (self etude evenementsParValeurMetier collect: [ :e |
+		  lignes: (self etude evenementsRetenus collect: [ :e |
 				   {
 					   (self texteEvenement: e).
 					   (e gravite ifNil: [ '' ] ifNotNil: [ :g | g texte ]) } , (retenus collect: [ :c |
@@ -165,7 +165,7 @@ EbiosRMPageSelection >> rafraichirGrille [
 
 	| retenus evenements |
 	retenus := self couplesRetenus.
-	evenements := self etude evenementsParValeurMetier.
+	evenements := self etude evenementsRetenus.
 	grille columns: {
 			((EbiosRMColonne title: 'Événement redouté' evaluated: [ :e | self texteEvenement: e ]) width: 330; yourself).
 			((EbiosRMColonne title: 'Gravité' evaluated: [ :e | e gravite ifNil: [ '' ] ifNotNil: [ :g | g texte ] ]) width: 60; yourself) }
@@ -180,7 +180,7 @@ EbiosRMPageSelection >> rafraichirGrille [
 			 ifEmpty: [ 'Aucun couple SR/OV retenu : ils se retiennent dans l''onglet « Sélection ».' ]
 			 ifNotEmpty: [
 				 evenements
-					 ifEmpty: [ 'Aucun événement redouté : ils s''identifient dans l''activité 1c.' ]
+					 ifEmpty: [ 'Aucun événement redouté retenu : ils s''identifient dans l''activité 1c.' ]
 					 ifNotEmpty: [ 'Rapprochement a priori (guide, p. 40) : cochez les événements redoutés que chaque couple retenu peut provoquer ; l''atelier 3 l''établira.' ] ]).
 	controleGrille text: ((retenus isEmpty or: [ evenements isEmpty ])
 			 ifTrue: [ '' ]

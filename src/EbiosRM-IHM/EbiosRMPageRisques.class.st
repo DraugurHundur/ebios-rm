@@ -116,7 +116,7 @@ EbiosRMPageRisques >> contenuCouverture [
 	^ EbiosRMContenuTableau
 		  titre: 'Couverture des événements redoutés par les risques'
 		  entetes: #( 'Valeur métier' 'Événement redouté' 'Gravité' ) , (tous collect: [ :r | r reference ]) asArray , #( 'Risques' )
-		  lignes: (self etude evenementsParValeurMetier collect: [ :e |
+		  lignes: (self etude evenementsRetenus collect: [ :e |
 				   {
 					   (EbiosRMPageScenarios texteDeLien: e valeurMetier).
 					   (EbiosRMPageScenarios texteDeLien: e).
@@ -131,7 +131,7 @@ EbiosRMPageRisques >> contenusExport [
 
 	| liste note |
 	self etude risques ifEmpty: [
-		^ self etude evenementsRedoutes ifEmpty: [ #(  ) ] ifNotEmpty: [ { self contenuCouverture } ] ].
+		^ self etude evenementsRetenus ifEmpty: [ #(  ) ] ifNotEmpty: [ { self contenuCouverture } ] ].
 	liste := risques contenuExport: 'Synthèse des scénarios de risque'.
 	note := self noteDeFiltre.
 	liste note: note.
@@ -177,7 +177,8 @@ EbiosRMPageRisques >> dessinerCarte [
 	carte matrice ifNotNil: [ :m | matrice matrice: m ].
 	noteCarte text: (String cr join: ({
 				 (self noteDeFiltre ifNil: [ '' ] ifNotNil: [ :note | 'Filtre : ' , note , '.' ]).
-				 carte texteNonPlaces } reject: [ :texte | texte isEmpty ])).
+				 carte texteNonPlaces.
+				 (avecStrategies state ifTrue: [ '' ] ifFalse: [ 'Carte sans couleur : la stratégie de traitement se décide ensuite, en 5b (guide, p. 72). Cochez la case pour la voir déjà.' ]) } reject: [ :texte | texte isEmpty ])).
 	listeCarte items: carte places
 ]
 
@@ -364,7 +365,8 @@ EbiosRMPageRisques >> pageCarte [
 		  layout: (SpBoxLayout newTopToBottom
 				   spacing: 6;
 				   add: (SpBoxLayout newLeftToRight
-						    add: avecStrategies expand: false;
+						    add: avecStrategies; "half of the row: with expand: false, 200 pixels whatever its label (docs/bugs-amont/028)"
+						    add: self newLabel;
 						    yourself)
 				   expand: false;
 				   add: (SpPanedLayout newLeftToRight
@@ -457,7 +459,7 @@ EbiosRMPageRisques >> rafraichirCouverture [
 	(couverture columns isEmpty or: [ risquesEnColonnes ~= tous asArray ]) ifTrue: [
 		couverture columns: colonnes.
 		risquesEnColonnes := tous asArray ].
-	couverture items: self etude evenementsParValeurMetier.
+	couverture items: self etude evenementsRetenus.
 	controleCouverture text: self texteCouverture
 ]
 
@@ -516,8 +518,10 @@ EbiosRMPageRisques >> texteControle [
 				   ifTrue: [ ' couvre déjà un scénario entier, et le bouton n''y ajoute rien. Pour détailler ce scénario, retirez d''abord ce risque, avec ce que vous y avez saisi.' ]
 				   ifFalse: [ ' couvrent déjà des scénarios entiers, et le bouton n''y ajoute rien. Pour détailler ces scénarios, retirez d''abord ces risques, avec ce que vous y avez saisi.' ]) ].
 	etude risques do: [ :r |
+		(r evenement notNil and: [ r estIntentionnel not and: [ r evenement retenu not ] ]) ifTrue: [
+			lignes add: '• ' , r reference , ' : ' , r evenement reference , ' n''est pas retenu en 1c ; il ne donne plus la gravité de ce risque.' ].
 		r gravite ifNil: [
-			lignes add: '• ' , r reference , ' : gravité à donner' , (r estIntentionnel ifTrue: [ ', par les événements redoutés de son scénario stratégique (atelier 3).' ] ifFalse: [ '.' ]) ].
+			lignes add: '• ' , r reference , ' : gravité à donner' , (r estIntentionnel ifTrue: [ ', par les événements redoutés de son scénario stratégique (atelier 3)' , (self texteEcartesDe: r) , '.' ] ifFalse: [ '.' ]) ].
 		r vraisemblance ifNil: [
 			lignes add: '• ' , r reference , ' : vraisemblance à donner' , (r estIntentionnel ifTrue: [ ', dans l''atelier 4, ou en 3b sans atelier 4.' ] ifFalse: [ '.' ]) ] ].
 	atelier3 := etude risques select: [ :r | r origineVraisemblance notNil and: [ r scenarioOperationnelRetenu isNil ] ].
@@ -538,7 +542,7 @@ EbiosRMPageRisques >> texteCouverture [
 	"EXI_M5_03: the feared events, then the business assets, that no risk covers."
 
 	| evenements valeurs lignes |
-	self etude evenementsRedoutes ifEmpty: [ ^ 'Aucun événement redouté : ils s''identifient dans l''activité 1c.' ].
+	self etude evenementsRetenus ifEmpty: [ ^ 'Aucun événement redouté retenu : ils s''identifient dans l''activité 1c.' ].
 	evenements := self etude evenementsNonCouverts.
 	valeurs := self etude valeursMetierNonCouvertes.
 	(evenements isEmpty and: [ valeurs isEmpty ]) ifTrue: [ ^ 'Contrôle : chaque événement redouté est couvert par au moins un risque.' ].
@@ -550,6 +554,16 @@ EbiosRMPageRisques >> texteCouverture [
 					    e reference , (details ifEmpty: [ '' ] ifNotEmpty: [ ' (' , (', ' join: details) , ')' ]) ])) , '.' ].
 	valeurs ifNotEmpty: [ lignes add: '• Valeurs métier qu''aucun risque ne touche : ' , (', ' join: (valeurs collect: [ :v | EbiosRMPageScenarios texteDeLien: v ])) , '.' ].
 	^ 'Contrôle de la couverture (angles morts possibles) :' , String cr , (String cr join: lignes)
+]
+
+{ #category : 'private' }
+EbiosRMPageRisques >> texteEcartesDe: unRisque [
+	"« ; ER3 n'est pas retenu en 1c »: why the severity went away (W6)."
+
+	| ecartes |
+	ecartes := unRisque evenementsRedoutes reject: [ :e | e retenu ].
+	ecartes ifEmpty: [ ^ '' ].
+	^ ' ; ' , (', ' join: (ecartes collect: [ :e | e reference ])) , (ecartes size = 1 ifTrue: [ ' n''est pas retenu en 1c' ] ifFalse: [ ' ne sont pas retenus en 1c' ])
 ]
 
 { #category : 'private' }

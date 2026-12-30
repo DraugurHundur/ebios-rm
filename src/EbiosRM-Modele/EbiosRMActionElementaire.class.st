@@ -3,6 +3,8 @@ I am an elementary action of the knowledge base of the study (activity 4a, EXI_M
 
 My phase is that of my category unless it is set (#phase:): the user may add a phase and put existing actions in it. A new study takes those of its knowledge base (EbiosRMBaseConnaissances).
 
+My #techniques are numbers of MITRE ATT&CK (« T1566 », EbiosRMAttack, J76): as many as needed, often none for an action that is not technical.
+
 The operational scenarios of workshop 4 (J42) take their actions from this base.
 "
 Class {
@@ -11,7 +13,8 @@ Class {
 	#instVars : [
 		'#categorie => EbiosRMAttribut',
 		'#phase => EbiosRMAttribut',
-		'#description => EbiosRMAttribut'
+		'#description => EbiosRMAttribut',
+		'#techniques => EbiosRMAttribut'
 	],
 	#category : 'EbiosRM-Modele',
 	#package : 'EbiosRM-Modele'
@@ -96,4 +99,24 @@ EbiosRMActionElementaire >> phasePropre [
 	"Answer the phase set on me, or nil when I follow my category."
 
 	^ phase
+]
+
+{ #category : 'accessing' }
+EbiosRMActionElementaire >> techniques [
+	"The numbers of my techniques of MITRE ATT&CK."
+
+	^ techniques ifNil: [ #(  ) ]
+]
+
+{ #category : 'accessing' }
+EbiosRMActionElementaire >> techniques: desNumeros [
+
+	techniques := desNumeros
+]
+
+{ #category : 'testing' }
+EbiosRMActionElementaire >> techniquesJamaisChoisies [
+	"True for an action older than J76, or new: a knowledge base may complete it. False when the user emptied the list."
+
+	^ techniques isNil
 ]

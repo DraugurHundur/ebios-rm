@@ -3,7 +3,7 @@
 Texte JSON en UTF-8, un élément par ligne. Extension : `.ebiosrm`.
 
 ```json
-{"format":"etude-ebios-rm","schema":2,"application":"1.1.0","racine":"e","elements":[
+{"format":"etude-ebios-rm","schema":3,"application":"1.2.0","racine":"e","elements":[
 {"id":"e","type":"Etude","attributs":{"valeurs":[{"ref":"v1"}],"evenements":[{"ref":"a"}]}},
 {"id":"v1","type":"Valeur","attributs":{"nom":"Recherche et développement"}},
 {"id":"a","type":"Evenement","attributs":{"intitule":"Fuite des informations","gravite":3,"valeur":{"ref":"v1"},"consequences":[]}}
@@ -21,11 +21,11 @@ Texte JSON en UTF-8, un élément par ligne. Extension : `.ebiosrm`.
 
 ## Types de l'étude
 
-**Un schéma livré ne change plus** (J58) : le 1 est celui de la version 1.0, le 2 celui de la version 1.1, qui ajoute `propositions` (J71). Une étude du schéma 1 s'ouvre et se convertit ; une fois enregistrée par la version 1.1, elle ne s'ouvre plus avec la 1.0. Tout changement demande un nouveau schéma et sa conversion (« Faire évoluer le format »). Les fichiers des versions 0.1.0, d'avant ce gel, ne sont pas garantis.
+**Un schéma livré ne change plus** (J58) : le 1 est celui de la version 1.0, le 2 celui de la version 1.1, qui ajoute `propositions` (J71), le 3 celui de la version 1.2, qui ajoute `nonRetenu` et `motifNonRetenu` (J74), puis `detail` aux référentiels et aux exigences (J75), `techniques` aux actions élémentaires (J76), `etapesPlan` et `debutPlan` (J77), `sansObjet` aux exigences (J78) ; il peut encore changer tant que la 1.2 n'est pas livrée. Une étude d'un schéma plus ancien s'ouvre et se convertit ; une fois enregistrée, elle ne s'ouvre plus avec l'ancienne version. Tout changement demande un nouveau schéma et sa conversion (« Faire évoluer le format »). Les fichiers des versions 0.1.0, d'avant ce gel, ne sont pas garantis.
 
 | Type | Attributs | Depuis |
 | --- | --- | --- |
-| `Etude` | `nom`, `mention`, `versionMajeure`, `versionMineure`, `misesAJour`, `releve`, `echelles` ; cadre : `objectifs` et `contraintes` (textes mis en forme), `cycleStrategique` et `cycleOperationnel` (durées en mois, ou vides), `participants`, `planning` (listes) ; périmètre : `missions`, `valeursMetier`, `biensSupports` (listes) ; `evenementsRedoutes` (liste) ; `referentiels` (liste) ; sources de risque : `categoriesSources`, `categoriesObjectifs`, `sourcesRisque`, `couples` (listes) ; écosystème : `categoriesPartiesPrenantes`, `partiesPrenantes`, `criteresDangerosite` (listes), `seuilsDangerosite` (danger, contrôle, veille : trois nombres, ou vide : 2,5, 0,9 et 0,2) ; scénarios : `scenariosStrategiques` (liste) ; `mesuresEcosysteme` (liste) ; base d'actions élémentaires : `phasesAttaque` (dans l'ordre de la séquence), `categoriesActions`, `actionsElementaires` (listes) ; `scenariosOperationnels` (liste) ; cotation : `methodeVraisemblance` (`"expresse"`, `"standard"`, `"avancee"` ; vide : standard), `grillesCotation`, `elementsCotation`, `croisements` (listes), `algorithmeVraisemblance` (`"modes"`, `"global"` ; vide : modes) ; atelier 5 : `risques`, `casesStrategie`, `mesures` (listes), `cadreSuivi` (texte mis en forme), `decoupageRisques` (`"scenario"`, `"chemin"` ; vide : scenario) ; `propositions` (liste) | J15 à J22, J25 à J28, J30, J34, J35, J37, J39, J41, J42, J44, J45, J49, J50, J53, J58, J71 |
+| `Etude` | `nom`, `mention`, `versionMajeure`, `versionMineure`, `misesAJour`, `releve`, `echelles` ; cadre : `objectifs` et `contraintes` (textes mis en forme), `cycleStrategique` et `cycleOperationnel` (durées en mois, ou vides), `participants`, `planning` (listes) ; périmètre : `missions`, `valeursMetier`, `biensSupports` (listes) ; `evenementsRedoutes` (liste) ; `referentiels` (liste) ; sources de risque : `categoriesSources`, `categoriesObjectifs`, `sourcesRisque`, `couples` (listes) ; écosystème : `categoriesPartiesPrenantes`, `partiesPrenantes`, `criteresDangerosite` (listes), `seuilsDangerosite` (danger, contrôle, veille : trois nombres, ou vide : 2,5, 0,9 et 0,2) ; scénarios : `scenariosStrategiques` (liste) ; `mesuresEcosysteme` (liste) ; base d'actions élémentaires : `phasesAttaque` (dans l'ordre de la séquence), `categoriesActions`, `actionsElementaires` (listes) ; `scenariosOperationnels` (liste) ; cotation : `methodeVraisemblance` (`"expresse"`, `"standard"`, `"avancee"` ; vide : standard), `grillesCotation`, `elementsCotation`, `croisements` (listes), `algorithmeVraisemblance` (`"modes"`, `"global"` ; vide : modes) ; atelier 5 : `risques`, `casesStrategie`, `mesures` (listes), `cadreSuivi` (texte mis en forme), `decoupageRisques` (`"scenario"`, `"chemin"` ; vide : scenario) ; `propositions` (liste) ; étapes du plan : `etapesPlan` (liste), `debutPlan` (date, ou vide) | J15 à J22, J25 à J28, J30, J34, J35, J37, J39, J41, J42, J44, J45, J49, J50, J53, J58, J71, J77 |
 | `MiseAJour` | `version`, `cycle`, `date`, `modifications`, `ateliers`, `activites` | J18 |
 | `Echelle` | `code` (`gravite`, `vraisemblance`), `nom`, `prefixe` (G, V), `niveaux` (liste, du plus bas au plus haut) | J22 |
 | `Niveau` | `echelle` (lien), `libelle`, `description`, `seuil` (nombre ou vide) | J22 |
@@ -34,9 +34,9 @@ Texte JSON en UTF-8, un élément par ligne. Extension : `.ebiosrm`.
 | `Mission` | `reference` (M1…), `libelle`, `description` | J26 |
 | `ValeurMetier` | `reference` (VM1…), `libelle`, `nature` (`Processus`, `Information` ou vide), `description`, `proprietaire` (nommé `responsable` jusqu'au 17/12/2026), `missions` (liste de liens) | J26 |
 | `BienSupport` | `reference` (BS1…), `libelle`, `description`, `proprietaire` (idem), `valeursMetier` (liste de liens) | J26 |
-| `EvenementRedoute` | `reference` (ER1…), `libelle`, `valeurMetier` (lien, ou vide : événement sans valeur métier), `impacts` (liste de textes), `gravite` (lien vers un `Niveau` de l'échelle de gravité, ou vide), `justification` | J27 |
-| `Referentiel` | `reference` (RS1…), `libelle` (nom), `type`, `exigences` (liste de composants `Exigence`), `etatForce` (état choisi par l'utilisateur, ou vide : calculé d'après les exigences), `justification` | J28 |
-| `Exigence` | `referentiel` (lien vers son propriétaire), `libelle`, `respectee` (booléen), `justification` (commentaire ou justification de l'écart) | J28 |
+| `EvenementRedoute` | `reference` (ER1…), `libelle`, `valeurMetier` (lien, ou vide : événement sans valeur métier), `impacts` (liste de textes), `gravite` (lien vers un `Niveau` de l'échelle de gravité, ou vide), `justification`, `nonRetenu` (`true` si écarté de la suite, sinon vide), `motifNonRetenu` | J27, J74 |
+| `Referentiel` | `reference` (RS1…), `libelle` (nom), `type`, `exigences` (liste de composants `Exigence`), `etatForce` (état choisi par l'utilisateur, ou vide : calculé d'après les exigences), `justification`, `detail` (source, version et licence d'un référentiel fourni, ou vide) | J28, J75 |
+| `Exigence` | `referentiel` (lien vers son propriétaire), `libelle`, `respectee` (booléen), `justification` (commentaire ou justification de l'écart), `detail` (texte complet, ou endroit où le lire, ou vide), `sansObjet` (vrai si elle ne s'applique pas à l'objet de l'étude, sinon vide) | J28, J75, J78 |
 | `CategorieSource`, `CategorieObjectif` | `libelle` (nom), `description` ; sans référence | J30 |
 | `CategoriePartiePrenante` | `libelle` (nom), `description`, `nature` (`Externe`, `Interne`, ou vide), `code` (début des références de ses parties prenantes : `C` pour C1 ; une à trois lettres, ou vide) ; sans référence | J34 |
 | `PartiePrenante` | `reference` (code de sa catégorie suivi d'un numéro : C1, F3 ; PP1 sans code), `libelle` (le nom), `categorie` (lien vers une `CategoriePartiePrenante`, ou vide), `description` ; dangerosité : `dependance`, `penetration`, `maturite`, `confiance` (liens vers un `Niveau` du `Critere` de même code, ou vides), `justification`, `dangerositeForcee` (nombre, ou vide : calculée), `critique` (`true` si retenue comme critique, sinon vide) ; niveaux cibles des mesures : `dependanceCible`, `penetrationCible`, `maturiteCible`, `confianceCible` (liens vers un `Niveau`, ou vides : inchangé) | J34 à J36, J39 |
@@ -46,7 +46,7 @@ Texte JSON en UTF-8, un élément par ligne. Extension : `.ebiosrm`.
 | `EvenementStrategique` | `reference` (EV1…), `libelle`, `partiePrenante` (lien : événement intermédiaire) ou `evenementRedoute` (lien : événement redouté), l'un ou l'autre, ou aucun | J37 |
 | `PhaseAttaque` | `libelle` (nom), `description` ; sans référence | J41 |
 | `CategorieAction` | `libelle` (nom), `description`, `phase` (lien vers une `PhaseAttaque`, ou vide) ; sans référence | J41 |
-| `ActionElementaire` | `reference` (AE1…), `libelle`, `categorie` (lien vers une `CategorieAction`, ou vide), `phase` (lien vers une `PhaseAttaque` ; vide : celle de la catégorie), `description` | J41 |
+| `ActionElementaire` | `reference` (AE1…), `libelle`, `categorie` (lien vers une `CategorieAction`, ou vide), `phase` (lien vers une `PhaseAttaque` ; vide : celle de la catégorie), `techniques` (numéros MITRE ATT&CK, comme `"T1566.001"` ; vide : jamais choisies, une base peut les compléter), `description` | J41 |
 | `ScenarioOperationnel` | `reference` (SO1…), `libelle`, `scenarioStrategique` (lien vers un `ScenarioStrategique`, ou vide), `chemin` (lien vers un `CheminAttaque` de ce scénario, ou vide), `description`, `actions` (liste d'`ActionScenario`, dans l'ordre de leurs numéros), `modes` (liste de `ModeOperatoire`), `versObjectif` (liens vers les `ActionScenario` qui atteignent l'objectif visé), `libelleObjectif` (texte, ou vide : l'objectif du couple), `vraisemblanceDirecte` (lien vers un `Niveau` de l'échelle de vraisemblance, ou vide : méthode expresse), `vraisemblanceForcee` (lien vers un `Niveau`, ou vide) et `vraisemblanceJustification` | J42 à J45 |
 | `ActionScenario` | `libelle`, `actionElementaire` (lien vers une `ActionElementaire`, ou vide), `phase` (lien vers une `PhaseAttaque` ; vide : celle de l'action élémentaire), `bienSupport` (lien vers un `BienSupport`, ou vide), `predecesseurs` (liens vers des `ActionScenario` du même scénario, sans boucle), `operateur` (`"et"`, ou vide : OU), `description`, `probabilite` et `difficulte` (liens vers un `Niveau` de la grille du même code, ou vides) ; sans référence | J42 à J44 |
 | `ModeOperatoire` | `libelle`, `description`, `actions` (liens vers des `ActionScenario` du même scénario), `vraisemblanceDirecte` (comme pour le scénario) ; sans référence | J42, J44 |
@@ -56,6 +56,8 @@ Texte JSON en UTF-8, un élément par ligne. Extension : `.ebiosrm`.
 | `CaseStrategie` | `gravite`, `vraisemblance` (liens vers des `Niveau`), `strategie` (comme pour le risque) : une case de la matrice changée par l'utilisateur ; sans référence | J49 |
 | `Mesure` | `reference` (MS1…), `libelle`, `categorie` (`Gouvernance`, `Protection`, `Défense`, `Résilience`, ou vide), `risques` (liens vers des `Risque`), `elements` (liens vers des `ValeurMetier`, `BienSupport` ou `PartiePrenante`), `responsable`, `freins`, `cout` (textes ; `+`, `++`, `+++` ou un montant), `charge` (nombre de jours, ou vide), `echeance` (nombre entier de mois, date, ou vide), `priorite` (`P1` à `P4`, ou vide), `statut` (`À lancer`, `En cours`, `Terminé` ; vide : à lancer), `avancement` (1 à 99, ou vide ; lu seulement si la mesure est en cours), `commentaires`, `mesureEcosysteme` (lien vers la `MesureEcosysteme` reprise, ou vide) | J50 |
 | `Proposition` | `element` (lien vers n'importe quel élément), `activite` (`1c`…) : proposé ou complété par un robot, pas encore validé ; sans référence | J71 |
+| `EtapePlan` | `mois` (entier, depuis le début du plan), `intitule`, `positions` (liste de composants `PositionRisque`) ; sans référence | J77 |
+| `PositionRisque` | `risque` (lien vers un `Risque`), `gravite`, `vraisemblance` (liens vers des `Niveau` ; vide : celui de l'étape précédente) ; sans référence | J77 |
 | `ElementCotation` | `libelle` (nom), `description`, `theme`, `categories` (liens vers des `CategorieAction`) ; sans référence | J44 |
 | `MesureEcosysteme` | `reference` (ME1…), `libelle`, `partiePrenante` (lien, ou vide), `chemins` (liste de liens vers des `CheminAttaque`), `description` | J39 |
 | `SourceRisque` | `reference` (SR1…), `libelle`, `categorie` (lien vers une `CategorieSource`, ou vide), `description` | J30 |
@@ -100,7 +102,7 @@ Fichier JSON à part, choisi dans la page « Options », écrit à la main ou de
 | `criteres` | `code` (`dependance`, `penetration`, `maturite`, `confiance`), `nom`, `prefixe`, `niveaux` |
 | `grilles` | `code` (`probabilite`, `difficulte`), `nom`, `prefixe`, `niveaux` |
 | `categoriesActions` | `libelle`, `description`, `phase` (nom) |
-| `actions` | `libelle`, `description`, `categorie` (nom), `phase` (nom ; seulement si elle diffère de celle de la catégorie, J72) |
+| `actions` | `libelle`, `description`, `categorie` (nom), `phase` (nom ; seulement si elle diffère de celle de la catégorie, J72), `techniques` (liste de numéros ATT&CK, J76) |
 | `elementsCotation` | `libelle`, `description`, `theme`, `categories` (liste de noms) |
 
 - Un niveau a un `libelle`, une `description` et, pour les probabilités, un `seuil` en pourcentage. Deux niveaux au moins.
@@ -137,20 +139,20 @@ Fichier JSON lu par **Fichier > Importer plusieurs tableaux…**. Il ajoute à l
 
 | Tableau | Champs |
 | --- | --- |
-| `cadre` | `objectifs`, `contraintes`, `cycleStrategique`, `cycleOperationnel`, `methodeVraisemblance`, `algorithmeVraisemblance`, `decoupageRisques`, `cadreSuivi` |
+| `cadre` | `objectifs`, `contraintes`, `cycleStrategique`, `cycleOperationnel`, `methodeVraisemblance`, `algorithmeVraisemblance`, `decoupageRisques`, `cadreSuivi`, `debutPlan` |
 | `categoriesSources`, `categoriesObjectifs`, `phasesAttaque` | `libelle` *, `description` |
 | `categoriesPartiesPrenantes` | `libelle` *, `description`, `nature`, `code` |
 | `categoriesActions` | `libelle` *, `description`, `phase` (→ phasesAttaque) |
-| `actionsElementaires` | `libelle` *, `description`, `categorie` (→ categoriesActions), `phase` (→ phasesAttaque) |
+| `actionsElementaires` | `libelle` *, `description`, `categorie` (→ categoriesActions), `phase` (→ phasesAttaque), `techniques` (liste de numéros ATT&CK : `"T1566"`) |
 | `elementsCotation` | `libelle` *, `description`, `theme`, `categories` (→ liste, categoriesActions) |
 | `participants` | `nom` *, `fonction`, `roles` (liste) |
 | `planning` | `intitule` *, `date`, `atelier`, `commentaire` |
 | `missions` | `libelle` *, `description` |
 | `valeursMetier` | `libelle` *, `nature`, `description`, `proprietaire`, `missions` (→ liste, missions) |
 | `biensSupports` | `libelle` *, `description`, `proprietaire`, `valeursMetier` (→ liste, valeursMetier) |
-| `evenementsRedoutes` | `libelle` *, `valeurMetier` (→ valeursMetier), `impacts` (liste), `gravite`, `justification` |
-| `referentiels` | `libelle` *, `type`, `etat`, `justification`, `exigences` (liste d'objets) |
-| `referentiels`, `exigences` | `libelle` *, `respectee`, `justification` |
+| `evenementsRedoutes` | `libelle` *, `valeurMetier` (→ valeursMetier), `impacts` (liste), `gravite`, `justification`, `nonRetenu` (oui ou non), `motifNonRetenu` |
+| `referentiels` | `libelle` *, `type`, `etat`, `justification`, `detail`, `exigences` (liste d'objets) |
+| `referentiels`, `exigences` | `libelle` *, `respectee`, `sansObjet`, `justification`, `detail` |
 | `sourcesRisque` | `libelle` *, `categorie` (→ categoriesSources), `description` |
 | `couples` | `source` (→ sourcesRisque), `libelle` *, `categorie` (→ categoriesObjectifs), `motivation`, `ressources`, `activite`, `pertinence`, `justification`, `priorite`, `motifChoix`, `evenements` (→ liste, evenementsRedoutes) |
 | `partiesPrenantes` | `libelle` *, `categorie` (→ categoriesPartiesPrenantes), `description`, `dependance`, `dependanceCible`, `penetration`, `penetrationCible`, `maturite`, `maturiteCible`, `confiance`, `confianceCible`, `dangerosite`, `justification`, `critique` |
@@ -163,6 +165,7 @@ Fichier JSON lu par **Fichier > Importer plusieurs tableaux…**. Il ajoute à l
 | `scenariosOperationnels`, `modes` | `libelle` *, `description`, `actions` (→ liste, actions du scénario), `vraisemblanceDirecte` |
 | `risques` | `libelle` *, `description`, `scenario` (→ scenariosStrategiques), `chemin` (→ chemins), `evenement` (→ evenementsRedoutes), `gravite`, `vraisemblance`, `strategie`, `strategieJustification`, `graviteResiduelle`, `vraisemblanceResiduelle`, `justificationResiduelle`, `libelleResiduel`, `descriptionResiduelle`, `vulnerabilitesResiduelles`, `facteursAggravants`, `suiviResiduel` |
 | `mesures` | `libelle` *, `categorie`, `risques` (→ liste, risques), `elements` (→ liste, elements), `responsable`, `freins`, `cout`, `charge`, `echeance`, `priorite`, `statut`, `avancement`, `commentaires`, `mesureEcosysteme` (→ mesuresEcosysteme) |
+| `etapesPlan` | `mois` *, `intitule`, `positions` (liste d'objets : `risque` * → risques, `gravite`, `vraisemblance`) |
 
 `gravite`, `vraisemblance`, `pertinence`, `dangerosite`, `etat` et `strategie` remplacent la valeur calculée ; les laisser de côté pour garder le calcul. Un risque lié à un scénario ou à un chemin n'accepte ni `gravite` ni `vraisemblance`.
 

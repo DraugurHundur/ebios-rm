@@ -306,6 +306,12 @@ EbiosRMCouple >> evenements [
 	^ evenements ifNil: [ #(  ) ]
 ]
 
+{ #category : 'accessing' }
+EbiosRMCouple >> evenementsRetenus [
+
+	^ self evenements select: [ :e | e retenu ]
+]
+
 { #category : 'feared events' }
 EbiosRMCouple >> evenements: desEvenements [
 
@@ -317,6 +323,6 @@ EbiosRMCouple >> gravitePressentie [
 	"Answer the highest severity (EbiosRMNiveau) of the feared events I may cause, or nil: presumed, until the strategic scenarios (workshop 3)."
 
 	| graves |
-	graves := (self evenements collect: [ :each | each gravite ]) reject: [ :each | each isNil ].
+	graves := (self evenementsRetenus collect: [ :each | each gravite ]) reject: [ :each | each isNil ].
 	^ graves ifEmpty: [ nil ] ifNotEmpty: [ graves detectMax: [ :each | each valeur ] ]
 ]

@@ -1,5 +1,5 @@
 "
-I am a row of the sheet of a residual risk (EbiosRMFicheRisque): a title, and a block that reads the content from a risk. With #ecrire:action:, the user can type it; #aide says what the guide expects there (v1.5, p. 78), in grey while it is empty.
+I am a row of the sheet of a residual risk (EbiosRMFicheRisque): a title, and a block that reads the content from a risk. With #ecrire:action:, the user can type it; #aide says what the guide expects there (v1.5, p. 78), in grey while it is empty. #partie: is the title of a part of the sheet, without content.
 "
 Class {
 	#name : 'EbiosRMRubriqueFiche',
@@ -9,11 +9,20 @@ Class {
 		'lecture',
 		'ecriture',
 		'action',
-		'aide'
+		'aide',
+		'estPartie'
 	],
 	#category : 'EbiosRM-IHM',
 	#package : 'EbiosRM-IHM'
 }
+
+{ #category : 'instance creation' }
+EbiosRMRubriqueFiche class >> partie: unTitre [
+
+	^ (self titre: unTitre lire: [ :r | '' ])
+		  setPartie;
+		  yourself
+]
 
 { #category : 'instance creation' }
 EbiosRMRubriqueFiche class >> titre: unTitre lire: unBloc [
@@ -49,6 +58,18 @@ EbiosRMRubriqueFiche >> ecrire: unBloc action: unLibelle aide: unTexte [
 	ecriture := unBloc.
 	action := unLibelle.
 	aide := unTexte
+]
+
+{ #category : 'testing' }
+EbiosRMRubriqueFiche >> estPartie [
+
+	^ estPartie = true
+]
+
+{ #category : 'initialization' }
+EbiosRMRubriqueFiche >> setPartie [
+
+	estPartie := true
 ]
 
 { #category : 'testing' }

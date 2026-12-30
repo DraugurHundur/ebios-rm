@@ -134,6 +134,13 @@ EbiosRMRisque >> evenement: unEvenement [
 ]
 
 { #category : 'accessing' }
+EbiosRMRisque >> evenementsRetenus [
+	"The feared events covered that the study keeps (J74): those that count."
+
+	^ self evenementsRedoutes select: [ :e | e retenu ]
+]
+
+{ #category : 'accessing' }
 EbiosRMRisque >> evenementsRedoutes [
 	"The feared events that I cover (EXI_M5_03)."
 
@@ -147,7 +154,14 @@ EbiosRMRisque >> gravite [
 	"Answer my initial severity (EbiosRMNiveau), or nil."
 
 	self estIntentionnel ifTrue: [ ^ self scenarioStrategique ifNotNil: [ :s | s gravite ] ].
-	^ (evenement ifNotNil: [ :e | e gravite ]) ifNil: [ graviteDirecte ]
+	^ self graviteDeLEvenement ifNil: [ graviteDirecte ]
+]
+
+{ #category : 'private' }
+EbiosRMRisque >> graviteDeLEvenement [
+	"The severity given by my own feared event, or nil: an event left out gives none (J74)."
+
+	^ (evenement notNil and: [ evenement retenu ]) ifTrue: [ evenement gravite ] ifFalse: [ nil ]
 ]
 
 { #category : 'levels' }
@@ -160,7 +174,7 @@ EbiosRMRisque >> graviteDirecte: unNiveau [
 EbiosRMRisque >> graviteSaisie [
 	"Whether the user gives my severity here."
 
-	^ self estIntentionnel not and: [ evenement isNil or: [ evenement gravite isNil ] ]
+	^ self estIntentionnel not and: [ self graviteDeLEvenement isNil ]
 ]
 
 { #category : 'levels' }
@@ -176,12 +190,6 @@ EbiosRMRisque >> origineVraisemblance [
 
 	self estIntentionnel ifFalse: [ ^ nil ].
 	^ self scenarioOperationnelRetenu ifNil: [ self scenarioStrategique ifNotNil: [ :s | s vraisemblance ifNotNil: [ s ] ] ]
-]
-
-{ #category : 'private' }
-EbiosRMRisque >> racine [
-
-	^ self journal ifNotNil: [ :j | j racine ]
 ]
 
 { #category : 'accessing' }
@@ -341,7 +349,7 @@ EbiosRMRisque >> vraisemblanceResiduelle [
 EbiosRMRisque >> impacts [
 	"The impacts of my feared events (activity 1c), each once."
 
-	^ self memoriser: #impacts par: [ (self evenementsRedoutes flatCollect: [ :e | e impacts ]) asOrderedCollection removeDuplicates asArray ]
+	^ self memoriser: #impacts par: [ (self evenementsRetenus flatCollect: [ :e | e impacts ]) asOrderedCollection removeDuplicates asArray ]
 ]
 
 { #category : 'residual risk' }

@@ -7,7 +7,11 @@ Beside the map, a check: treated risks whose levels did not change, forced level
 
 « Fiches »: the residual risks (« RR1 »), and the sheet of the selected one after the model of the guide (v1.5, p. 78): the texts are typed there, the rest comes from the study (EbiosRMFicheRisque).
 
-« Exporter la page… » writes the initial map and the residual one, the summary table, the list of the residual risks and their sheets, all as filtered.
+« Étapes » (J77; guide, p. 79): the steps of the treatment plan (EbiosRMEtapePlan), « T0+6 mois », and the risk map at the selected one. The analyst places the risks there as on the residual map, by dragging or typing; the measures due by then are shown beside, and the check tells what does not agree. Without steps, nothing changes in the rest of the study.
+
+In the three tabs, what is typed there has a pale yellow background, and a line above says so and where the rest comes from (#legende:, W6): mixed, they were hard to tell apart. In « Étapes », that line follows the chosen step (#texteLegendeEtapes, W6b).
+
+« Exporter la page… » writes the initial map, that of each step and the residual one, the summary table, the steps and the path of each risk, the list of the residual risks and their sheets, all as filtered.
 "
 Class {
 	#name : 'EbiosRMPageRisquesResiduels',
@@ -24,7 +28,16 @@ Class {
 		'enMiseAJour',
 		'listeFiches',
 		'fiche',
-		'titreFiche'
+		'titreFiche',
+		'etapes',
+		'places',
+		'matriceEtape',
+		'controleEtapes',
+		'debutPlan',
+		'ajouterEtape',
+		'reprendreEcheances',
+		'retirerEtape',
+		'legendeEtapes'
 	],
 	#category : 'EbiosRM-IHM',
 	#package : 'EbiosRM-IHM'
@@ -60,12 +73,14 @@ EbiosRMPageRisquesResiduels >> colonneNiveau: unTitre code: unCode lire: unBloc 
 		  triPar: [ :r | (unBloc value: r) ifNotNil: [ :n | n valeur ] ];
 		  displayColor: [ :r | r residuelForce ifTrue: [ EbiosRMChampEvalue couleurForcee ] ifFalse: [ nil ] ];
 		  displayBold: [ :r | r estReevalue ];
+		  teinterSaisie;
 		  yourself
 ]
 
 { #category : 'initialization' }
 EbiosRMPageRisquesResiduels >> connectPresenters [
 
+	debutPlan whenValideDo: [ :date | date = self etude debutPlan ifFalse: [ self executer: 'Changer le début du plan de traitement' pendant: [ self etude debutPlan: date ] ] ].
 	self etude journal whenModifieeDo: [ :annonce | self rafraichir ] for: self.
 	self rafraichir
 ]
@@ -105,7 +120,8 @@ EbiosRMPageRisquesResiduels >> contenusExport [
 	suffixe := self noteDeFiltre ifNil: [ '' ] ifNotNil: [ :note | ' (' , note , ')' ].
 	"The maps first: a document that begins with a landscape table leaves its title alone on the first page."
 	^ ((self cartographieResiduelle: false) contenusExport: 'Cartographie du risque initial' , suffixe)
-	  , ((self cartographieResiduelle: true) contenusExport: 'Cartographie du risque résiduel' , suffixe) , {
+	  , (self etude etapesDuPlan asArray flatCollect: [ :e | | carte | carte := self cartographieA: e. carte contenusExport: carte titre , suffixe ])
+	  , ((self cartographieResiduelle: true) contenusExport: 'Cartographie du risque résiduel' , suffixe) , self contenusEtapes , {
 		  self contenuSynthese.
 		  self contenuListe } , (self risquesMontres collect: [ :r | (EbiosRMFicheRisque de: r) contenuExport ]) asArray
 ]
@@ -158,9 +174,11 @@ EbiosRMPageRisquesResiduels >> initializePresenters [
 	self initializeReevaluation.
 	onglets := self newNotebook.
 	self initializeFiches.
+	self initializeEtapes.
 	{
 		('Réévaluation' -> [ self pageReevaluation ]).
-		('Fiches' -> [ self pageFiches ]) } do: [ :paire | onglets addPageTitle: paire key provider: paire value ].
+		('Fiches' -> [ self pageFiches ]).
+		('Étapes' -> [ self pageEtapes ]) } do: [ :paire | onglets addPageTitle: paire key provider: paire value ].
 	self clavierSuitOnglets: onglets
 ]
 
@@ -179,8 +197,12 @@ EbiosRMPageRisquesResiduels >> initializeReevaluation [
 		addColumn: ((self colonne: 'Risque' texte: [ :r | r libelle ifNil: [ '' ] ] largeur: nil)
 				 largeurLibre: 200;
 				 yourself);
-		addColumn: (self colonne: 'Initial' texte: [ :r | self texteInitial: r ] largeur: 50);
-		addColumn: (self colonne: 'Mesures' texte: [ :r | self texteMesures: r ] largeur: 85);
+		addColumn: ((self colonne: 'Initial' texte: [ :r | self texteInitial: r ] largeur: 50)
+				 aide: 'niveaux du risque avant les mesures (5a)';
+				 yourself);
+		addColumn: ((self colonne: 'Mesures' texte: [ :r | self texteMesures: r ] largeur: 85)
+				 aide: 'mesures du plan de traitement (5b)';
+				 yourself);
 		addColumn: (self
 				 colonneNiveau: 'Gravité résiduelle'
 				 code: 'gravite'
@@ -192,7 +214,7 @@ EbiosRMPageRisquesResiduels >> initializeReevaluation [
 				 code: 'vraisemblance'
 				 lire: [ :r | r vraisemblanceResiduelle ]
 				 ecrire: [ :r :n | r reevaluerGravite: r graviteResiduelle vraisemblance: n ]
-				 largeur: 150);
+				 largeur: 170);
 		addColumn: ((self colonne: 'Niveau' texte: [ :r | r niveauResiduel ] largeur: 60)
 				 displayBackgroundColor: fond;
 				 displayColor: [ :r | (fond value: r) ifNotNil: [ Color black ] ];
@@ -200,11 +222,12 @@ EbiosRMPageRisquesResiduels >> initializeReevaluation [
 		addColumn: ((self
 				  colonne: 'Justification'
 				  texte: [ :r | r justificationResiduelle ]
-				  largeur: 150
+				  largeur: 135
 				  regle: EbiosRMRegleSaisie texte
 				  action: 'Justifier le niveau de risque résiduel'
 				  faire: [ :r :texte | r justificationResiduelle: texte ])
 				 lignesMaximum: 3;
+				 teinterSaisie;
 				 yourself).
 	risques whenSelectionChangedDo: [
 		matrice selectionner: risques selectedItem.
@@ -231,6 +254,29 @@ EbiosRMPageRisquesResiduels >> choisir: unRisque [
 EbiosRMPageRisquesResiduels >> filtrer [
 
 	enMiseAJour = true ifFalse: [ self rafraichirRisques ]
+]
+
+{ #category : 'layout' }
+EbiosRMPageRisquesResiduels >> legende: unTexte [
+	"« Fond jaune : à remplir ici », then unTexte."
+
+	^ SpBoxLayout newLeftToRight
+		  spacing: 8;
+		  vAlignCenter;
+		  add: (self newLabel
+				   label: ' Fond jaune : à remplir ici ';
+				   displayBackgroundColor: [ :x | EbiosRMColonne couleurDeSaisie ];
+				   displayColor: [ :x | Color black ];
+				   yourself)
+		  expand: false;
+		  add: (self newLabel label: unTexte; yourself);
+		  yourself
+]
+
+{ #category : 'accessing' }
+EbiosRMPageRisquesResiduels >> legendeEtapes [
+
+	^ legendeEtapes
 ]
 
 { #category : 'accessing' }
@@ -265,10 +311,9 @@ EbiosRMPageRisquesResiduels >> barreFiltres [
 		  spacing: 8;
 		  vAlignCenter;
 		  add: 'Gravité à partir de' expand: false;
-		  add: seuil width: 130;
+		  add: seuil width: 165;
 		  add: impact width: 170;
 		  add: noteFiltre;
-		  add: revenir width: 165;
 		  yourself
 ]
 
@@ -278,6 +323,10 @@ EbiosRMPageRisquesResiduels >> pageReevaluation [
 	^ SpPresenter new
 		  layout: (SpBoxLayout newTopToBottom
 				   spacing: 6;
+				   add: ((self legende: 'ou glissez un risque vers une autre case de la carte.')
+						    add: revenir width: 165;
+						    yourself)
+				   expand: false;
 				   add: (SpPanedLayout newTopToBottom
 						    positionOfSlider: 0.6;
 						    add: (SpPanedLayout newLeftToRight
@@ -321,6 +370,7 @@ EbiosRMPageRisquesResiduels >> rafraichirRisques [
 			 ifEmpty: [ 'Aucun risque : ils se rassemblent dans l''activité 5a.' ]
 			 ifNotEmpty: [ self noteDeFiltre ifNil: [ '' ] ifNotNil: [ montres size printString , ' sur ' , self etude risques size printString ] ]).
 	self rafraichirFiches.
+	self rafraichirEtapes.
 	self rafraichirBoutons
 ]
 
@@ -403,7 +453,7 @@ EbiosRMPageRisquesResiduels >> texteDeNiveau: unNiveau force: aBoolean [
 EbiosRMPageRisquesResiduels >> texteInitial: unRisque [
 	"« G3 V4 »."
 
-	^ ' ' join: ({ unRisque gravite. unRisque vraisemblance } collect: [ :n | n ifNil: [ '–' ] ifNotNil: [ n texte ] ])
+	^ self texteDeNiveaux: unRisque gravite avec: unRisque vraisemblance
 ]
 
 { #category : 'private' }
@@ -462,7 +512,8 @@ EbiosRMPageRisquesResiduels >> initializeFiches [
 		              yourself.
 	fiche := self instantiate: EbiosRMTableau.
 	fiche
-		addColumn: ((self colonne: 'Rubrique' texte: [ :rubrique | rubrique titre ] largeur: 165)
+		addColumn: ((self colonne: 'Rubrique' texte: [ :rubrique | rubrique titre ] largeur: 175)
+				 displayBold: [ :rubrique | rubrique estPartie ];
 				 sansTri;
 				 yourself);
 		addColumn: ((EbiosRMColonne title: 'Contenu' evaluated: [ :rubrique | rubrique lire: self risqueDeLaFiche ])
@@ -470,6 +521,7 @@ EbiosRMPageRisquesResiduels >> initializeFiches [
 				 modifiableSi: [ :rubrique | rubrique estModifiable and: [ self risqueDeLaFiche notNil ] ];
 				 regle: EbiosRMRegleSaisie texte;
 				 indicationPar: [ :rubrique | rubrique aide ];
+				 teinterSaisie;
 				 onAcceptEdition: [ :rubrique :texte |
 					 (self risqueDeLaFiche notNil and: [ texte ~= (rubrique lire: self risqueDeLaFiche) ]) ifTrue: [
 							 self executer: rubrique action pendant: [ rubrique ecrire: texte dans: self risqueDeLaFiche ] ] ];
@@ -494,6 +546,7 @@ EbiosRMPageRisquesResiduels >> pageFiches [
 				   add: (SpBoxLayout newTopToBottom
 						    spacing: 6;
 						    add: titreFiche expand: false;
+						    add: (self legende: 'Le reste vient d''autres pages.') expand: false;
 						    add: fiche;
 						    yourself);
 				   yourself);
@@ -582,4 +635,344 @@ EbiosRMPageRisquesResiduels >> modeleImportFiches [
 	modele existants: [ etude risques ] creer: [ nil ] ajouter: [ :r |  ].
 	modele sansCreation: 'Ce risque n''est pas dans l''étude : les risques s''importent dans l''activité 5a.'.
 	^ modele
+]
+
+{ #category : 'actions' }
+EbiosRMPageRisquesResiduels >> ajouterEtape [
+	"Three months after the last one; the number is typed over."
+
+	| etape existantes |
+	existantes := self etude etapesDuPlan.
+	etape := self etude ajouter: (EbiosRMEtapePlan mois: (existantes ifEmpty: [ 3 ] ifNotEmpty: [ existantes last mois + 3 min: 240 ])) dans: #etapesPlan.
+	etapes selectItem: etape.
+	etapes editerNouveau: etape colonne: etapes columns first
+]
+
+{ #category : 'accessing' }
+EbiosRMPageRisquesResiduels >> ajouterEtapeBouton [
+
+	^ ajouterEtape
+]
+
+{ #category : 'private' }
+EbiosRMPageRisquesResiduels >> cartographieA: uneEtape [
+
+	^ (EbiosRMCartographieRisques etude: self etude risques: self risquesMontres)
+		  etape: uneEtape;
+		  yourself
+]
+
+{ #category : 'initialization' }
+EbiosRMPageRisquesResiduels >> colonnePlace: unTitre code: unCode lire: unSelecteur ecrire: unBloc largeur: uneLargeur [
+	"A level at the selected step, in bold where the risk moves."
+
+	| lire niveaux |
+	lire := [ :r | self etapeChoisie ifNotNil: [ :e | e perform: unSelecteur with: r ] ].
+	niveaux := [ (self etude echelleDe: unCode) ifNil: [ #(  ) ] ifNotNil: [ :e | e niveaux ] ].
+	^ (EbiosRMColonne title: unTitre evaluated: [ :r | self texteDeNiveau: (lire value: r) ])
+		  width: uneLargeur;
+		  beEditable;
+		  modifiableSi: [ :r | self etapeChoisie notNil and: [ r gravite notNil and: [ r vraisemblance notNil ] ] ];
+		  regle: (self regleNiveau: niveaux);
+		  onAcceptEdition: [ :r :n | n == (lire value: r) ifFalse: [ unBloc value: r value: n ] ];
+		  triPar: [ :r | (lire value: r) ifNotNil: [ :n | n valeur ] ];
+		  displayBold: [ :r | self etapeChoisie notNil and: [ self etapeChoisie estDeplace: r ] ];
+		  teinterSaisie;
+		  yourself
+]
+
+{ #category : 'exporting' }
+EbiosRMPageRisquesResiduels >> contenusEtapes [
+	"J77: the steps, then the path of each risk from the initial level to the residual one. Nothing without steps."
+
+	| liste texte |
+	liste := self etude etapesDuPlan asArray.
+	liste ifEmpty: [ ^ #(  ) ].
+	texte := [ :g :v :niveau | (self texteDeNiveaux: g avec: v) , (niveau ifEmpty: [ '' ] ifNotEmpty: [ ' (' , niveau , ')' ]) ].
+	^ {
+		  (EbiosRMContenuTableau
+			   titre: 'Étapes du plan de traitement'
+			   entetes: #( 'Étape' 'Date' 'Intitulé' 'Mesures échues' )
+			   lignes: (liste collect: [ :e |
+					    {
+						    e nom.
+						    (e date ifNil: [ '' ] ifNotNil: [ :d | EbiosRMRegleSaisie texteDeDate: d ]).
+						    e intitule.
+						    (', ' join: (e mesuresEchues collect: [ :m | m reference ])) } ])).
+		  ((EbiosRMContenuTableau
+			    titre: 'Évolution des risques'
+			    entetes: #( 'Réf.' 'Risque' 'Initial' ) , (liste collect: [ :e | e nom ]) , #( 'Résiduel' )
+			    lignes: (self risquesMontres collect: [ :r |
+					     { r reference. (r libelle ifNil: [ '' ]). (texte value: r gravite value: r vraisemblance value: r niveauDeRisque) }
+					     , (liste collect: [ :e | texte value: (e graviteDe: r) value: (e vraisemblanceDe: r) value: (e niveauDe: r) ])
+					     , { (texte value: r graviteResiduelle value: r vraisemblanceResiduelle value: r niveauResiduel) } ]))
+			   note: self noteDeFiltre;
+			   enPaysage;
+			   yourself) }
+]
+
+{ #category : 'accessing' }
+EbiosRMPageRisquesResiduels >> controleEtapes [
+
+	^ controleEtapes
+]
+
+{ #category : 'accessing' }
+EbiosRMPageRisquesResiduels >> debutPlan [
+
+	^ debutPlan
+]
+
+{ #category : 'accessing' }
+EbiosRMPageRisquesResiduels >> etapeChoisie [
+
+	^ etapes selectedItem ifNotNil: [ :e | (self etude etapesPlan identityIncludes: e) ifTrue: [ e ] ifFalse: [ nil ] ]
+]
+
+{ #category : 'accessing' }
+EbiosRMPageRisquesResiduels >> etapes [
+
+	^ etapes
+]
+
+{ #category : 'initialization' }
+EbiosRMPageRisquesResiduels >> initializeEtapes [
+
+	legendeEtapes := self newPresenter.
+	debutPlan := self instantiate: EbiosRMChampControle.
+	debutPlan regle: EbiosRMRegleSaisie date.
+	etapes := self instantiate: EbiosRMTableau.
+	etapes
+		addColumn: ((self
+				  colonne: 'Étape'
+				  texte: [ :e | e nom ]
+				  largeur: 90
+				  regle: EbiosRMRegleSaisie etapeDuPlan obligatoire
+				  action: 'Déplacer l''étape du plan'
+				  faire: [ :e :n | e mois: n ])
+				 triPar: [ :e | e mois ]; "not tinted: the colour would hide which step is chosen"
+				 yourself);
+		addColumn: (self colonne: 'Date' texte: [ :e | e date ifNil: [ '' ] ifNotNil: [ :d | EbiosRMRegleSaisie texteDeDate: d ] ] largeur: 80);
+		addColumn: ((self
+				  colonne: 'Intitulé'
+				  texte: [ :e | e intitule ]
+				  largeur: nil
+				  regle: EbiosRMRegleSaisie texte
+				  action: 'Nommer l''étape du plan'
+				  faire: [ :e :texte | e intitule: texte ])
+				 indication: 'Homologation…';
+				 teinterSaisie;
+				 yourself).
+	etapes whenSelectionChangedDo: [ self rafraichirEtape ].
+	etapes whenSupprimerDo: [ :desEtapes | self retirer: desEtapes ].
+	ajouterEtape := self newButton
+		                label: 'Ajouter une étape';
+		                help: 'Un jalon du plan de traitement, en mois depuis son début.';
+		                action: [ self ajouterEtape ];
+		                yourself.
+	reprendreEcheances := self newButton
+		                      label: 'Reprendre les échéances';
+		                      help: 'Une étape pour chaque échéance des mesures (5b) qui n''en a pas.';
+		                      action: [ self etude ajouterEtapesDesEcheances ];
+		                      yourself.
+	retirerEtape := self newButton
+		                label: 'Retirer…';
+		                action: [ etapes supprimerSelection ];
+		                yourself.
+	controleEtapes := self newText
+		                  beNotEditable;
+		                  yourself.
+	matriceEtape := self instantiate: EbiosRMMatricePresenter.
+	matriceEtape
+		whenClicDo: [ :point |
+			places selectItem: point objet.
+			places montrer: point objet ];
+		whenDeplacerDo: [ :point :g :v | self placer: point objet gravite: g vraisemblance: v ].
+	self initializePlaces
+]
+
+{ #category : 'initialization' }
+EbiosRMPageRisquesResiduels >> initializePlaces [
+
+	| fond |
+	fond := [ :r | self etapeChoisie ifNotNil: [ :e | EbiosRMCartographieRisques couleurDe: (e strategieDe: r) ] ].
+	places := self instantiate: EbiosRMTableau.
+	places
+		addColumn: (self colonne: 'Réf.' texte: [ :r | r reference ] largeur: 38);
+		addColumn: ((self colonne: 'Risque' texte: [ :r | r libelle ifNil: [ '' ] ] largeur: nil)
+				 largeurLibre: 200;
+				 yourself);
+		addColumn: ((self colonne: 'Avant' texte: [ :r | self etapeChoisie ifNil: [ self texteInitial: r ] ifNotNil: [ :e | self texteDeNiveaux: (e graviteAvant: r) avec: (e vraisemblanceAvant: r) ] ] largeur: 55)
+				 aide: 'niveaux à l''étape précédente, ou risque initial';
+				 yourself);
+		addColumn: ((self
+				 colonne: 'Mesures échues'
+				 texte: [ :r | self etapeChoisie ifNil: [ '' ] ifNotNil: [ :e | ', ' join: ((e mesuresEchuesPour: r) collect: [ :m | m reference ]) ] ]
+				 largeur: 122)
+				 aide: 'mesures de ce risque dont l''échéance (5b) est atteinte à cette étape';
+				 yourself);
+		addColumn: (self
+				 colonnePlace: 'Gravité'
+				 code: 'gravite'
+				 lire: #graviteDe:
+				 ecrire: [ :r :n | self etapeChoisie placer: r gravite: n vraisemblance: (self etapeChoisie vraisemblanceDe: r) ]
+				 largeur: 95);
+		addColumn: (self
+				 colonnePlace: 'Vraisemblance'
+				 code: 'vraisemblance'
+				 lire: #vraisemblanceDe:
+				 ecrire: [ :r :n | self etapeChoisie placer: r gravite: (self etapeChoisie graviteDe: r) vraisemblance: n ]
+				 largeur: 135);
+		addColumn: ((self colonne: 'Niveau' texte: [ :r | self etapeChoisie ifNil: [ '' ] ifNotNil: [ :e | e niveauDe: r ] ] largeur: 60)
+				 displayBackgroundColor: fond;
+				 displayColor: [ :r | (fond value: r) ifNotNil: [ Color black ] ];
+				 yourself);
+		addColumn: ((self colonne: 'Résiduel' texte: [ :r | self texteDeNiveaux: r graviteResiduelle avec: r vraisemblanceResiduelle ] largeur: 80)
+				 aide: 'niveaux à la fin du plan (onglet Réévaluation)';
+				 yourself).
+	places whenSelectionChangedDo: [ matriceEtape selectionner: places selectedItem ]
+]
+
+{ #category : 'accessing' }
+EbiosRMPageRisquesResiduels >> matriceEtape [
+
+	^ matriceEtape
+]
+
+{ #category : 'layout' }
+EbiosRMPageRisquesResiduels >> pageEtapes [
+
+	^ SpPresenter new
+		  layout: (SpBoxLayout newTopToBottom
+				   spacing: 6;
+				   add: (SpBoxLayout newLeftToRight
+						    spacing: 8;
+						    vAlignCenter;
+						    add: ajouterEtape width: 130;
+						    add: reprendreEcheances width: 175;
+						    add: retirerEtape width: 80;
+						    add: 'Début du plan (T0)' width: 125;
+						    add: debutPlan;
+						    yourself)
+				   expand: false;
+				   add: (SpBoxLayout newLeftToRight
+						    add: legendeEtapes;
+						    yourself)
+				   height: 24; "the line is replaced (#rafraichirLegendeEtapes): alone, it would then take a share of the height"
+				   add: (SpPanedLayout newTopToBottom
+						    positionOfSlider: 0.6;
+						    add: (SpPanedLayout newLeftToRight
+								     positionOfSlider: 0.38;
+								     add: (SpPanedLayout newTopToBottom
+										      positionOfSlider: 0.5;
+										      add: etapes;
+										      add: controleEtapes;
+										      yourself);
+								     add: matriceEtape;
+								     yourself);
+						    add: places;
+						    yourself);
+				   yourself);
+		  yourself
+]
+
+{ #category : 'accessing' }
+EbiosRMPageRisquesResiduels >> places [
+
+	^ places
+]
+
+{ #category : 'actions' }
+EbiosRMPageRisquesResiduels >> placer: unRisque gravite: g vraisemblance: v [
+	"A risk dropped in another cell of the map of the step. Without a step, it goes back to its place."
+
+	self etapeChoisie
+		ifNil: [ self rafraichirEtape ]
+		ifNotNil: [ :e |
+			e placer: unRisque gravite: ((self etude echelleDe: 'gravite') niveau: g) vraisemblance: ((self etude echelleDe: 'vraisemblance') niveau: v).
+			places selectItem: unRisque.
+			places montrer: unRisque ]
+]
+
+{ #category : 'actions' }
+EbiosRMPageRisquesResiduels >> rafraichirEtape [
+	"The map and the table at the selected step."
+
+	| choisi montres |
+	choisi := places selectedItem.
+	montres := self risquesMontres.
+	places items: montres.
+	(choisi notNil and: [ montres identityIncludes: choisi ]) ifTrue: [ places selectItem: choisi ].
+	matriceEtape deplacable: self etapeChoisie notNil.
+	(self cartographieA: self etapeChoisie) matrice ifNotNil: [ :m | matriceEtape matrice: m ].
+	retirerEtape enabled: self etapeChoisie notNil.
+	self rafraichirLegendeEtapes
+]
+
+{ #category : 'actions' }
+EbiosRMPageRisquesResiduels >> rafraichirLegendeEtapes [
+	"The gesture and what it does, only when it works: before the first step, the user did not know whether dragging worked (W6b). The whole line is replaced: a label hidden, then shown again, stays squeezed."
+
+	legendeEtapes layout: (self etapeChoisie
+			 ifNil: [
+				 SpBoxLayout newLeftToRight
+					 vAlignCenter;
+					 add: (self newLabel label: self texteLegendeEtapes; yourself);
+					 yourself ]
+			 ifNotNil: [ self legende: self texteLegendeEtapes ])
+]
+
+{ #category : 'actions' }
+EbiosRMPageRisquesResiduels >> rafraichirEtapes [
+
+	| choisie liste |
+	debutPlan valeur: self etude debutPlan.
+	choisie := etapes selectedItem.
+	liste := self etude etapesDuPlan asArray.
+	etapes items: liste.
+	liste ifNotEmpty: [ etapes selectItem: ((choisie notNil and: [ liste identityIncludes: choisie ]) ifTrue: [ choisie ] ifFalse: [ liste first ]) ].
+	reprendreEcheances enabled: self etude mesures notEmpty.
+	controleEtapes text: self texteControleEtapes.
+	self rafraichirEtape
+]
+
+{ #category : 'accessing' }
+EbiosRMPageRisquesResiduels >> reprendreEcheancesBouton [
+
+	^ reprendreEcheances
+]
+
+{ #category : 'accessing' }
+EbiosRMPageRisquesResiduels >> retirerEtapeBouton [
+
+	^ retirerEtape
+]
+
+{ #category : 'private' }
+EbiosRMPageRisquesResiduels >> texteControleEtapes [
+
+	| lignes absents |
+	self etude etapesPlan ifEmpty: [ ^ 'Facultatif : une carte des risques par jalon du plan (T0+3 mois, T0+6 mois…), pour montrer leur évolution (guide, p. 79). Pour commencer : « Reprendre les échéances », ou « Ajouter une étape ».' ].
+	lignes := (EbiosRMCoherenceEtude de: self etude) etapesDuPlan.
+	absents := (self cartographieA: self etude etapesDuPlan first) nonPlaces.
+	absents ifNotEmpty: [ lignes := { ('Sans place sur la carte : ' , (', ' join: (absents collect: [ :r | r reference ])) , ' (activité 5a).') } , lignes ].
+	^ lignes
+		  ifEmpty: [ 'Contrôle : les étapes suivent les échéances du plan et mènent au risque résiduel.' ]
+		  ifNotEmpty: [ 'Contrôle des étapes :' , String cr , (String cr join: (lignes collect: [ :l | '• ' , l ])) ]
+]
+
+{ #category : 'private' }
+EbiosRMPageRisquesResiduels >> texteLegendeEtapes [
+
+	self etude etapesPlan ifEmpty: [ ^ 'Aucune étape : la carte montre le risque initial.' ].
+	^ self etapeChoisie
+		  ifNil: [ 'Choisissez une étape pour y placer les risques.' ]
+		  ifNotNil: [ :e | 'ou glissez un risque vers une autre case : ce sera son niveau à ' , e nom , '.' ]
+]
+
+{ #category : 'private' }
+EbiosRMPageRisquesResiduels >> texteDeNiveaux: g avec: v [
+	"« G3 V4 »."
+
+	^ ' ' join: ({ g. v } collect: [ :n | n ifNil: [ '–' ] ifNotNil: [ n texte ] ])
 ]

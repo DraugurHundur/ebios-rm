@@ -146,3 +146,45 @@ EbiosRMBaseActionsTest >> testBaseSurDesPhasesRenommees [
 	self assert: (etude categoriesActions allSatisfy: [ :c | c phase notNil ]).
 	self assert: (etude actionsElementaires allSatisfy: [ :a | a categorie notNil ])
 ]
+
+{ #category : 'tests' }
+EbiosRMBaseActionsTest >> testTechniquesAttack [
+	"J76: the catalogue, the input by number or name, the base, the file."
+
+	| t regle etude hameconnage relue base |
+	self assert: EbiosRMAttack techniques size > 500.
+	self assert: (EbiosRMAttack techniques allSatisfy: [ :each | (EbiosRMAttack estNumero: each numero) and: [ each phases notEmpty and: [ each nom notEmpty ] ] ]).
+	self assert: (EbiosRMAttackDonnees tactiques allSatisfy: [ :each | (EbiosRMAttack phasesDe: { each }) notEmpty ]).
+	t := EbiosRMAttack technique: 'T1566.001'.
+	self assert: t nom equals: 'Phishing: Spearphishing Attachment'.
+	self assert: t tactiques asArray equals: #( 'Initial Access' ).
+	self assert: t phases asArray equals: #( 'Rentrer' ).
+	regle := EbiosRMAttack regle.
+	self assert: (regle analyser: 't1566, Drive-by Compromise; T1566') equals: #( 'T1566' 'T1189' ).
+	self assert: (regle analyser: '') equals: #(  ).
+	self assert: (regle erreurDe: 'hameçonnage') notNil.
+	self assert: (regle erreurDe: 'T15') notNil.
+	self assert: (regle texteDe: #( 'T1566' 'T9999' )) equals: 'T1566 Phishing; T9999 (absente de la version ' , EbiosRMAttack version , ')'.
+	self assert: (regle analyser: (regle texteDe: #( 'T1566.001' 'T9999' ))) equals: #( 'T1566.001' 'T9999' ).
+	"The base: numbers of the catalogue, one at least for the phase of the action."
+	etude := EbiosRMEtude nouvelleAvec: EbiosRMBaseConnaissances fournie.
+	self assert: (etude actionsElementaires count: [ :a | a techniques notEmpty ]) equals: 24.
+	etude actionsElementaires do: [ :a |
+		a techniques ifNotEmpty: [ :numeros |
+			self assert: (numeros allSatisfy: [ :n | (EbiosRMAttack technique: n) notNil ]).
+			self assert: (numeros anySatisfy: [ :n | (EbiosRMAttack technique: n) phases includes: a phase libelle ]) description: a libelle ] ].
+	hameconnage := etude actionsElementaires fifth.
+	self assert: hameconnage techniques equals: #( 'T1566' 'T1204' ).
+	base := EbiosRMBaseConnaissances deEtude: etude nom: 'Copie'.
+	self assert: (EbiosRMEtude nouvelleAvec: base) actionsElementaires fifth techniques equals: #( 'T1566' 'T1204' ).
+	"« Compléter la base » fills what was never chosen, not what the user emptied."
+	self assert: (etude aLesActionsDe: EbiosRMBaseConnaissances fournie).
+	etude executer: 'Vider' pendant: [ hameconnage techniques: #(  ). etude actionsElementaires first techniques: nil ].
+	self deny: (etude aLesActionsDe: EbiosRMBaseConnaissances fournie).
+	etude executer: 'Compléter' pendant: [ self assert: (etude ajouterActionsDe: EbiosRMBaseConnaissances fournie) equals: 1 ].
+	self assert: etude actionsElementaires first techniques size equals: 3.
+	self assert: hameconnage techniques isEmpty.
+	relue := EbiosRMFormatEtude new etudeDepuis: (EbiosRMFormatEtude new texteDe: etude).
+	self assert: relue actionsElementaires first techniques equals: etude actionsElementaires first techniques.
+	self deny: relue actionsElementaires fifth techniquesJamaisChoisies
+]

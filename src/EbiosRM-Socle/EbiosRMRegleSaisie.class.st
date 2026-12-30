@@ -111,6 +111,22 @@ EbiosRMRegleSaisie class >> ouiNon [
 ]
 
 { #category : 'instance creation' }
+EbiosRMRegleSaisie class >> ouiNonOu: unTexte [
+	"#ouiNon, or unTexte itself: « sans objet » (J78)."
+
+	| ouiNon |
+	ouiNon := self ouiNon.
+	^ self new
+		  setAnalyse: [ :texte |
+			  (EbiosRMCleTexte de: texte) = (EbiosRMCleTexte de: unTexte)
+				  ifTrue: [ unTexte ]
+				  ifFalse: [ [ ouiNon analyser: texte ] on: EbiosRMSaisieInvalide do: [ :e | EbiosRMSaisieInvalide signal: 'Oui, non ou « ' , unTexte , ' » attendu.' ] ] ]
+		  affichage: [ :valeur | valeur isString ifTrue: [ valeur ] ifFalse: [ ouiNon texteDe: valeur ] ]
+		  modele: 'oui, non ou ' , unTexte
+		  vide: nil
+]
+
+{ #category : 'instance creation' }
 EbiosRMRegleSaisie class >> parmi: desTextes [
 	"One of desTextes, typed without regard to case nor accents: « rentrer » gives « Rentrer ». A part of one text that is in no other one is enough: « avec » gives « Appliqué avec restrictions » (J28)."
 
@@ -484,6 +500,23 @@ EbiosRMRegleSaisie class >> echeance [
 			  valeur isInteger
 				  ifTrue: [ valeur printString , ' mois' ]
 				  ifFalse: [ self texteDeDate: valeur ] ]
+		  modele: '6 mois'
+		  vide: nil
+]
+
+{ #category : 'instance creation' }
+EbiosRMRegleSaisie class >> etapeDuPlan [
+	"A step of the treatment plan (J77): a number of months from its start, « T0+6 mois », « 6 mois » or « 6 »."
+
+	^ self new
+		  setAnalyse: [ :texte |
+			  | mois |
+			  mois := (EbiosRMCleTexte de: texte) trimBoth.
+			  (mois beginsWith: 't0') ifTrue: [ mois := (mois allButFirst: 2) trimBoth ].
+			  (mois beginsWith: '+') ifTrue: [ mois := mois allButFirst trimBoth ].
+			  (mois endsWith: 'mois') ifTrue: [ mois := (mois allButLast: 4) trimBoth ].
+			  self entierDe: mois entre: 1 et: 240 ]
+		  affichage: [ :valeur | 'T0+' , valeur printString , ' mois' ]
 		  modele: '6 mois'
 		  vide: nil
 ]
